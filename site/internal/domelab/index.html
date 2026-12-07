@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMELAB</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/favicon.ico" sizes="16x16 32x32">
+<link rel="preload" href="/fonts/ABCGaisyrEdu-Light.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ABCDiatypeEdu-Thin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../gridlab/gridlab.css">
+<link rel="stylesheet" href="./domelab.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="wm">DOMELAB</span><span class="sub">Organised Mess · lamp shells built round the board</span></div>
+  <div class="hdr-r">
+    <button class="profile-chip" id="boardChip" type="button" title="Board data"><span class="dot"></span><span id="boardText">Board · v3 status note</span></button>
+    <a class="backlink" href="../">← Internal</a>
+  </div>
+</header>
+<main class="app" id="app">
+  <aside id="panel"><div class="loading">Loading…</div></aside>
+  <section id="stage">
+    <div class="win">
+      <div class="titlebar"><b>Lamp</b><span id="sizeLine"></span><span class="grow"></span><span id="busy" class="busy-t">Loading the geometry engine…</span></div>
+      <div class="viewer" id="viewer">
+        <canvas id="gl"></canvas>
+        <div class="hud">
+          <button class="pill" data-view="34" aria-pressed="true">3/4</button><button class="pill" data-view="top">Top</button><button class="pill" data-view="side">Side</button>
+          <button class="pill" id="bCut" aria-pressed="false">Cutaway</button><button class="pill" id="bExp" aria-pressed="false">Exploded</button><button class="pill" id="bLit" aria-pressed="true">Light on</button>
+        </div>
+        <div class="legend" id="legend3"></div>
+      </div>
+    </div>
+
+    <div class="win curvewin">
+      <div class="titlebar"><b>Dome curve</b><span>Drag the points to shape the dome's side; the disk's slope and blend are added on top.</span><span class="grow"></span>
+        <button class="pill" id="cvSuper" aria-pressed="true">Superellipse</button><button class="pill" id="cvFree" aria-pressed="false">Free curve</button><button class="pill" id="cvReset">From the sliders</button></div>
+      <div class="curvebody">
+        <svg id="curve" role="img" aria-label="Dome profile editor"></svg>
+        <div class="curveside">
+          <div class="row"><label for="c_domeR">Radius <small>mm</small></label><input type="number" id="c_domeR" step="0.5"></div>
+          <div class="row"><label for="c_domeH">Rise <small>mm</small></label><input type="number" id="c_domeH" step="0.5"></div>
+          <div class="row"><label for="c_domeSk">Straight wall <small>mm</small></label><input type="number" id="c_domeSk" step="0.5"></div>
+          <div class="row"><label for="c_domeA">Top flatness</label><input type="number" id="c_domeA" step="0.05"></div>
+          <div class="row"><label for="c_domeB">Shoulder softness</label><input type="number" id="c_domeB" step="0.05"></div>
+          <div class="row"><label for="c_blend">Blend into the disk</label><input type="number" id="c_blend" step="0.5"></div>
+          <div class="row"><label for="c_rise">Slope rise <small>mm</small></label><input type="number" id="c_rise" step="0.5"></div>
+          <div class="row"><label for="c_curve">Slope curve</label><input type="number" id="c_curve" step="0.05"></div>
+          <p class="hover" id="curveNote"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="figs">
+      <div class="win mapwrap"><div class="maphead"><b>Cross-section</b><span class="grow"></span><button class="pill" id="sArm" aria-pressed="true">Along the arm</button><button class="pill" id="sUsb" aria-pressed="false">Through the USB-C</button></div>
+        <div class="figbox sec"><svg id="sec" role="img" aria-label="Cross-section"></svg></div><div class="hover" id="secCap"></div></div>
+      <div class="win mapwrap"><div class="maphead"><b>Plan</b><span class="mute">from above</span></div>
+        <div class="figbox plan"><svg id="plan" role="img" aria-label="Plan"></svg></div><div class="hover">Board and LEDs, the dome and the centre ring with its 3 lugs, the bowl (dashed), the holder and ESP32 on the back (dashed), the touch electrode and the PCB keep-out rim.</div></div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div class="checks" id="checks"></div>
+    <div class="actions"><button class="btn" id="bZip" type="button">Download STLs (.zip)</button><button class="btn ghost" id="bJson" type="button">Copy settings</button><button class="btn ghost" id="bLoad" type="button">Load settings</button><span class="hover" id="msg"></span></div>
+    <div class="win parts"><div class="titlebar"><b>Parts and assembly</b></div><table class="dimtab"><thead><tr><th>Part</th><th>Filament</th><th>How it prints and fits</th></tr></thead><tbody id="ptab"></tbody></table></div>
+  </section>
+</main>
+<input type="file" id="pcbFile" accept=".kicad_pcb" hidden>
+<input type="file" id="setFile" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

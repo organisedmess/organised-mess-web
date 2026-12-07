@@ -1,0 +1,45 @@
+/* DOMELAB — on GRIDLAB's sheet (../gridlab/gridlab.css carries the site tokens, pills, windows, rows and checks).
+   Only what this page adds lives here. */
+section#stage { gap: 14px; }
+.viewer { height: 520px; }
+.viewer .legend { right: 14px; }
+.titlebar .busy-t { font-variant-numeric: tabular-nums; }
+.titlebar .busy-t.on { color: var(--ink); }
+.titlebar .pill { height: 24px; font-size: 12px; padding: 0 .8em; }
+
+.curvebody { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 14px; padding: 10px 14px 12px; align-items: start; }
+#curve { width: 100%; height: 300px; display: block; touch-action: none; user-select: none; background: var(--sheet); border-radius: 10px; border: 1px solid var(--rule); }
+#curve .h { cursor: grab; }
+#curve .h:active { cursor: grabbing; }
+.curveside .row { grid-template-columns: minmax(0, 1fr) 72px; margin: 4px 0; }
+
+.figs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+.figbox { position: relative; }
+.figbox.sec { aspect-ratio: 2.2 / 1; }
+.figbox.plan { aspect-ratio: 1.45 / 1; }
+.figbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapwrap .hover { padding-bottom: 2px; }
+svg text { font: 300 11px var(--sans); fill: var(--muted); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; }
+
+/* filament pickers */
+.fil { border: 1px solid var(--rule); border-radius: 10px; padding: 7px 9px 9px; margin: 6px 0; background: rgba(255, 255, 255, .35); }
+.fil .fh { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.fil .fh .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--rule-strong); }
+.fil .fh b { font: 300 14px/1.2 var(--serif); }
+.fil .fh .nm { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fil select { width: 100%; margin: 6px 0 4px; background: transparent; border: 0; border-bottom: 1px solid var(--rule-strong); padding: 3px 0; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 4px; }
+.swatches button { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); cursor: pointer; padding: 0; position: relative; }
+.swatches button.tr { background-image: linear-gradient(135deg, transparent 45%, rgba(255, 255, 255, .7) 50%, transparent 55%) !important; }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
+.swatches button.est::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 5px; height: 5px; border-radius: 50%; background: var(--paper); border: 1px solid var(--muted); }
+
+.drop { display: block; border: 1px dashed var(--rule-strong); border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); font-size: 12.5px; cursor: pointer; margin: 6px 0; }
+.drop.hot { border-color: var(--ink); color: var(--ink); background: rgba(255, 255, 255, .5); }
+.found { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+.seg { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; }
+.seg .pill { height: 26px; font-size: 12px; padding: 0 .8em; }
+.parts .dimtab td:first-child { font-family: var(--serif); }
+
+@media (max-width: 1100px) { .figs, .curvebody { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .viewer { height: 360px; } #curve { height: 240px; } }

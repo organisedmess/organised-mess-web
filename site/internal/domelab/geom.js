@@ -1,0 +1,461 @@
+// Lamp shell geometry for the v2 board (100 mm circle + arm). Units mm.
+// Frame: x along the arm, y to its left, z up, z = 0 is the board's top (LED) face.
+export const DEFAULTS = {
+  // board (from the KiCad v2 status note; a dropped .kicad_pcb replaces these)
+  R: 50, armW: 26, armLen: 50, pcbT: 1.6,
+  stR: 44, stA: [90, 210, 330], stH: 3, stD: 5.2,
+  pegR: 44, pegA: [30, 150, 270], pegHole: 2.8,
+  holL: 77, holW: 21, holH: 20.5, holX: 0, holY: 0, holRot: 0,
+  modX: 68, modY: 0, modRot: 0, modL: 20.5, modW: 15.4, modH: 2.4,
+  usbA: -30, usbW: 8.94, usbH: 3.26, usbD: 7.35,
+  touchX0: 80,
+  rings: [{ r: 0, n: 1 }, { r: 6.97, n: 6 }, { r: 13.94, n: 12 }, { r: 20.91, n: 18 }, { r: 27.89, n: 24 }, { r: 34.86, n: 30, skip: [0, 180] }, { r: 44.9, n: 36, skip: [30, 90, 150, 210, 270, 330] }],
+  ledW: 5, ledH: 1.6, armTop: 1.0,
+  outline: null, // imported outline [[x,y],...] in this frame
+  // shell (shape follows the old black-hole designer)
+  clr: 0.4, fil: 14, joint: 1.3,
+  domeMode: 'super', domePts: null, domeR: 52, domeWall: 1.0, domeSk: 4, domeH: 36, domeA: 2, domeB: 0.55, blend: 16, rise: 8, curve: 2.2,
+  diskR: 103, diskT: 1.8, diskT2: 6.2, bumpGrow: 9, backTall: 1.2,
+  win: 'open', winLap: 0.8, skin: 0.8,
+  bowlR: 64, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 6, ledge: 1.0,
+  lockW: 2.2, lockC: 0.35, lockB: 0.8, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 12, clamp: 0.35,
+  usbMode: 'arm', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
+  feet: false, footD: 10, footT: 1.2, footR: 6,
+  cup: true, cupCl: 0.3, cupWall: 1.2, cupGap: 8, cupT: 1.2, bayH: 0.7, bayTwist: 30, bayLugW: 20,
+};
+
+const D2R = Math.PI / 180;
+// The dome's side, as height fraction v (1 at the apex, 0 at the foot) against radius fraction u (0 on the axis, 1 at the foot).
+// 'super': the old designer's superellipse; 'curve': a smooth monotone curve through the handles in P.domePts.
+export const DEFAULT_PTS = [[0.2, 0.97], [0.4, 0.9], [0.6, 0.77], [0.75, 0.62], [0.88, 0.43], [0.96, 0.24]];
+export function superV(P, u) { return Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, u), P.domeA)), P.domeB); }
+export function curvePts(P) {
+  const raw = (P.domePts && P.domePts.length ? P.domePts : DEFAULT_PTS).map(p => [Math.min(0.995, Math.max(0.005, +p[0])), Math.min(1, Math.max(0, +p[1]))]).sort((a, b) => a[0] - b[0]);
+  const pts = [[0, 1], ...raw, [1, 0]];
+  for (let i = 1; i < pts.length; i++) pts[i][1] = Math.min(pts[i][1], pts[i - 1][1]); // never rises toward the foot
+  return pts;
+}
+export function domeShape(P) {
+  if (P.domeMode !== 'curve') return u => superV(P, u);
+  const p = curvePts(P), n = p.length, d = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / Math.max(1e-6, p[i + 1][0] - p[i][0]));
+  m[0] = 0; m[n - 1] = d[n - 2] * 1.5; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b; if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+  return u => { u = Math.min(1, Math.max(0, u)); let i = 0; while (i < n - 2 && u > p[i + 1][0]) i++; const h = p[i + 1][0] - p[i][0], t = (u - p[i][0]) / h, t2 = t * t, t3 = t2 * t;
+    return Math.max(0, (2 * t3 - 3 * t2 + 1) * p[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * p[i + 1][1] + (t3 - t2) * h * m[i + 1]); };
+}
+export function make(M) {
+  const { CrossSection: CS, Manifold: MF } = M;
+  const keep = []; // free wasm objects later
+  const k = o => { keep.push(o); return o; };
+  const free = () => { keep.forEach(o => { try { o.delete(); } catch (e) {} }); keep.length = 0; };
+
+  const off = (cs, d) => k(k(cs.offset(d, 'Round')).simplify(0.01));
+  const close = (cs, f) => off(off(cs, f), -f);
+  const open = (cs, g) => off(off(cs, -g), g);
+  const uni = (a, b) => k(CS.union(a, b));
+  const ext = (cs, z0, z1) => k(k(cs.extrude(z1 - z0)).translate(0, 0, z0));
+
+  function loopOf(cs) {
+    let best = null, ba = 0;
+    for (const p of cs.toPolygons()) { const a = area(p); if (Math.abs(a) > Math.abs(ba)) { ba = a; best = p; } }
+    const L = best.map(v => [v[0], v[1]]); if (ba < 0) L.reverse();
+    // resample at an even step along the loop
+    const cum = [0]; for (let i = 1; i <= L.length; i++) { const a = L[i - 1], b = L[i % L.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const per = cum[L.length], N = Math.max(24, Math.round(per / SUB)), o = []; let j = 0;
+    for (let i = 0; i < N; i++) { const t = per * i / N; while (cum[j + 1] < t) j++; const a = L[j], b = L[(j + 1) % L.length], f = (t - cum[j]) / ((cum[j + 1] - cum[j]) || 1); o.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+    return o;
+  }
+  // sweep a closed (d, z) profile along a closed CCW loop; d is the outward offset
+  function sweep(loop, prof) {
+    const N = loop.length, K = prof.length, nr = [];
+    for (let i = 0; i < N; i++) {
+      const a = loop[(i - 1 + N) % N], p = loop[i], b = loop[(i + 1) % N];
+      let e1 = [p[0] - a[0], p[1] - a[1]], e2 = [b[0] - p[0], b[1] - p[1]];
+      const l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1;
+      const n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2];
+      let m = [n1[0] + n2[0], n1[1] + n2[1]]; const lm = Math.hypot(...m) || 1; m = [m[0] / lm, m[1] / lm];
+      const s = 1 / Math.max(0.35, m[0] * n1[0] + m[1] * n1[1]); nr.push([m[0] * s, m[1] * s]);
+    }
+    const V = new Float32Array(N * K * 3);
+    for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const o = (i * K + j) * 3; V[o] = loop[i][0] + prof[j][0] * nr[i][0]; V[o + 1] = loop[i][1] + prof[j][0] * nr[i][1]; V[o + 2] = prof[j][1]; }
+    const T = new Uint32Array(N * K * 6); let t = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) {
+      const a = i * K + j, b = ((i + 1) % N) * K + j, c = ((i + 1) % N) * K + (j + 1) % K, d = i * K + (j + 1) % K;
+      T[t++] = a; T[t++] = b; T[t++] = c; T[t++] = a; T[t++] = c; T[t++] = d;
+    }
+    let m = k(new MF(new M.Mesh({ numProp: 3, vertProperties: V, triVerts: T })));
+    if (m.status() === 'NoError' && m.volume() < 0) { for (let i = 0; i < T.length; i += 3) { const x = T[i + 1]; T[i + 1] = T[i + 2]; T[i + 2] = x; } m = k(new MF(new M.Mesh({ numProp: 3, vertProperties: V, triVerts: T }))); }
+    if (m.status() !== 'NoError' || !(m.volume() > 0)) throw new Error('sweep failed: ' + m.status());
+    return m;
+  }
+  const arc = (cx, cz, r, a0, a1, n = ARC) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * D2R; o.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } return o; };
+  // solid with outline cs from z0 to z1, bottom edge rounded rb, top edge rounded rt
+  function slab(cs, z0, z1, rb = 0, rt = 0) {
+    rb = Math.min(rb, (z1 - z0) * 0.98 - rt);
+    const m = Math.max(rb, rt) + 0.8, loop = loopOf(cs);
+    const P = [[-m, z0]];
+    if (rb > 0.05) P.push(...arc(-rb, z0 + rb, rb, -90, 0)); else P.push([0, z0]);
+    if (rt > 0.05) P.push(...arc(-rt, z1 - rt, rt, 0, 90)); else P.push([0, z1]);
+    P.push([-m, z1]);
+    const core = ext(off(cs, -m + 0.4), z0, z1);
+    return k(MF.union(sweep(loop, P), core));
+  }
+  const box = (L, W, H, x, y, z0, rot = 0) => k(k(k(MF.cube([L, W, H], true)).rotate(0, 0, rot)).translate(x, y, z0 + H / 2));
+  const cyl = (r, z0, z1, x = 0, y = 0, n = 48) => k(k(MF.cylinder(z1 - z0, r, r, Math.max(16, Math.round(n * SEG / 192) * 4))).translate(x, y, z0));
+  const U = a => k(MF.union(a.filter(Boolean)));
+  const sub = (a, b) => k(MF.difference(a, b));
+  const ivol = (a, b) => { const i = k(a.intersect(b)); return i.isEmpty() ? 0 : i.volume(); };
+
+  function boardCS(P) {
+    if (P.outline && P.outline.length > 2) return k(new CS([P.outline], 'Positive'));
+    const tip = P.R + P.armLen - P.armW / 2;
+    const rect = k(k(CS.square([tip - (P.R - 8), P.armW])).translate(P.R - 8, -P.armW / 2));
+    return U2([k(CS.circle(P.R, SEG * 2)), rect, k(k(CS.circle(P.armW / 2, SEG)).translate(tip, 0))]);
+  }
+  const U2 = a => k(CS.union(a));
+
+  function leds(P) {
+    const o = []; (P.rings || []).forEach((g, gi) => {
+      if (g.pts) { g.pts.forEach(p => o.push({ x: p[0], y: p[1], a: p[2] || 0, g: gi })); return; }
+      if (!g.r) { o.push({ x: 0, y: 0, a: 0, g: gi }); return; }
+      for (let i = 0; i < g.n; i++) { const a = i * 360 / g.n; if ((g.skip || []).some(s => Math.abs(((a - s) % 360 + 360) % 360) < 1e-6 || Math.abs(((a - s) % 360 + 360) % 360 - 360) < 1e-6)) continue; o.push({ x: g.r * Math.cos(a * D2R), y: g.r * Math.sin(a * D2R), a, g: gi }); }
+    });
+    return o;
+  }
+
+  let SEG = 96, SUB = 2, ARC = 6;
+  // ---- old designer's profile maths: smooth union of polygons in (r, z) ----
+  const smin = (a, b, kk) => { const h = Math.max(kk - Math.abs(a - b), 0) / kk; return Math.min(a, b) - h * h * kk * 0.25; };
+  function sdPoly(Q, x, y) { let d = Infinity, sg = 1; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const ex = Q[j][0] - Q[i][0], ey = Q[j][1] - Q[i][1], wx = x - Q[i][0], wy = y - Q[i][1], h = Math.max(0, Math.min(1, (wx * ex + wy * ey) / ((ex * ex + ey * ey) || 1))), bx = wx - ex * h, by = wy - ey * h; d = Math.min(d, bx * bx + by * by); const c1 = y >= Q[i][1], c2 = y < Q[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) sg = -sg; } return sg * Math.sqrt(d); }
+  const revCS = (pts) => { const m = pts.map(p => [p[0], p[1]]); return k(new CS([m.concat(m.slice().reverse().map(p => [-p[0], p[1]]))], 'NonZero')); };
+  const revolveCS = cs => k(k(cs.intersect(k(k(CS.square([1000, 2000])).translate(0, -1000)))).revolve(SEG * 2));
+  // outer profile of the top: dome blended into the disk (old domeProfile)
+  function topCurve(P, J) {
+    const R = P.domeR, H = P.domeH, sk = Math.max(P.domeSk, P.diskT), Rd = P.diskR, tb = P.diskT, kk = Math.max(1e-6, P.blend), rise = P.rise;
+    const f = domeShape(P), dome = [[-R, J], [R, J], [R, J + sk]]; for (let i = 1; i < 120; i++) { const r = R * (1 - i / 120); dome.push([r, J + sk + H * f(r / R)]); }
+    dome.push([0, J + sk + H]); for (let i = 119; i >= 1; i--) { const r = R * (1 - i / 120); dome.push([-r, J + sk + H * f(r / R)]); } dome.push([-R, J + sk]);
+    // the disk's top rises in a curve toward the dome (gentle at the rim, steep at the dome), then the blend rounds it in
+    const sl = []; for (let i = 0; i <= 60; i++) { const r = Rd - (Rd - R) * i / 60, t = i / 60; sl.push([r, J + tb + rise * Math.pow(t, P.curve)]); }
+    const disk = [[-Rd, J], [Rd, J], ...sl, [R * 0.5, J + tb + rise], [-R * 0.5, J + tb + rise], ...sl.slice().reverse().map(p => [-p[0], p[1]])];
+    const zHi = J + sk + H + kk + tb + rise + 2, N = 140, o = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, r = Rd * (1 - Math.pow(t, 1.4)); let lo = J + 0.001, hi = zHi; for (let n = 0; n < 32; n++) { const m = (lo + hi) / 2; if (smin(sdPoly(dome, r, m), sdPoly(disk, r, m), kk) < 0) lo = m; else hi = m; } o.push([r, (lo + hi) / 2]); }
+    o[0][1] = Math.min(o[0][1], J + tb); o[N] = [0, o[N][1]];
+    return o; // from the disk edge to the apex
+  }
+  // lower profile of the base: bowl blended into the disk underside (old housing)
+  function baseCurve(P, J, zb) {
+    const R = P.domeR, Ro = P.bowlR, Rd = P.diskR, tb = P.diskT2, kk = Math.max(1e-6, P.blend2), rise = 0;
+    const zs = J - Math.min(P.band, J - zb - 2), rf = Math.max(0, Math.min(P.flat / 2, Ro - 2)), n = P.round, bowl = [];
+    for (let i = 0; i <= 90; i++) { const u = Math.sin(i / 90 * Math.PI / 2); bowl.push([rf + (Ro - rf) * Math.pow(Math.max(0, 1 - Math.pow(u, n)), 1 / n), zs - (zs - zb) * u]); }
+    const bowlP = [[-Ro, J], [Ro, J]].concat(zs < J ? [[Ro, zs]] : [], bowl.slice(1), bowl.slice(1).reverse().map(p => [-p[0], p[1]]), zs < J ? [[-Ro, zs]] : []);
+    const disk = [[-Rd, J], [-Rd, J - tb], [-R * 0.5, J - tb - rise], [R * 0.5, J - tb - rise], [Rd, J - tb], [Rd, J]];
+    const N = 150, o = [];
+    for (let i = 0; i <= N; i++) { const r = Rd * Math.pow(i / N, 0.9); let lo = zb - kk - tb - rise - 4, hi = J - 0.001; for (let m2 = 0; m2 < 32; m2++) { const md = (lo + hi) / 2; if (smin(sdPoly(bowlP, r, md), sdPoly(disk, r, md), kk) < 0) hi = md; else lo = md; } o.push([r, (lo + hi) / 2]); }
+    o[N][1] = Math.max(o[N][1], J - tb); o[0] = [0, o[0][1]];
+    return { o, rf, zs };
+  }
+  // a smooth lens bump under the disk: half-ellipsoid hanging below zTop
+  const lens = (cx, cy, rot, a, b, h, zTop) => k(k(k(k(MF.sphere(1, 48)).scale([a, b, h])).rotate(0, 0, rot)).translate(cx, cy, zTop));
+  const sector = (a0, a1, r0, r1, z0, z1) => { const n = Math.max(2, Math.ceil((a1 - a0) / (2 * D2R))), pts = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([r1 * Math.cos(a), r1 * Math.sin(a)]); } if (r0 <= 0.01) pts.push([0, 0]); else for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n; pts.push([r0 * Math.cos(a), r0 * Math.sin(a)]); } return ext(k(new CS([pts], 'NonZero')), z0, z1); };
+  const angD = (a, b) => Math.abs((((a - b) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+  const ring = (r0, r1, z0, z1) => k(MF.difference(cyl(r1, z0, z1, 0, 0, SEG * 2), cyl(r0, z0 - 1, z1 + 1, 0, 0, SEG * 2)));
+
+  function build(P, q = 'preview') {
+    free(); const hq = q === 'export'; SEG = hq ? 288 : 72; SUB = hq ? 0.6 : 1.8; ARC = hq ? 14 : 5;
+    M.setMinCircularAngle(hq ? 2 : 5); M.setMinCircularEdgeLength(hq ? 0.4 : 1.2);
+    const T0 = Date.now(), tm = {}; const lap = n => { tm[n] = Date.now() - T0; };
+    const out = { checks: [], warn: [], ok: [], num: {} };
+    const X = out.warn, ok = out.ok, bad = out.checks;
+    const zb0 = -P.pcbT, J = P.joint, R = P.R;
+    const B = boardCS(P), bo = off(B, P.clr);
+    const dR = P.domeR, Rd = P.diskR, dIn = dR - P.domeWall;
+    const tip = P.outline ? Math.max(...P.outline.map(p => Math.hypot(p[0], p[1]))) : R + P.armLen;
+    const depth = P.holH + P.pcbT + P.depthExtra + P.floor, zb = -depth; out.depth = depth; out.J = J;
+    const st = P.stA.map(a => [P.stR * Math.cos(a * D2R), P.stR * Math.sin(a * D2R)]);
+    const pg = P.pegA.map(a => [P.pegR * Math.cos(a * D2R), P.pegR * Math.sin(a * D2R)]);
+    const L = leds(P); out.leds = L; out.st = st; out.pg = pg;
+    // USB-C mouth and direction
+    let um, ud; if (P.usbMode === 'tip') { um = [tip, 0]; ud = [1, 0]; } else if (P.usbMode === 'arm') { um = [P.usbX, -P.armW / 2]; ud = [0, -1]; } else { const a = P.usbA * D2R; um = [R * Math.cos(a), R * Math.sin(a)]; ud = [Math.cos(a), Math.sin(a)]; }
+    const urot = Math.atan2(ud[1], ud[0]) / D2R, mdotd = um[0] * ud[0] + um[1] * ud[1], reach = -mdotd + Math.sqrt(Math.max(0, mdotd * mdotd - (um[0] ** 2 + um[1] ** 2) + Rd * Rd));
+    out.usbPt = { um, ud, urot, reach };
+    // twist-lock ring (old designer): it straddles the joint, carries the board on 3 screw tabs, twist-locks the top, snaps into the base
+    const c0 = P.lockC, ri = R + P.boardCl, ro = ri + P.lockW, hb = P.lockB, hL = P.lockH, rRi = ri - c0, rR = ro + c0, zr = hL + 0.6, zg = hL - 1.4, roof = (rR - rRi) / 2;
+    const dB = P.ringDrop, zrB = dB + 0.6, zgB = dB - 2, gdT = Math.max(0.2, hb - c0 - 0.2), rL = R - P.ledgeW, zL1 = zb0, zL0 = zb0 - P.ledgeT;
+    const armHalf = Math.asin(Math.min(0.95, (P.armW / 2 + P.clr + 0.2) / ri)), lw = P.lugW / 2 * D2R, tw = P.twist * D2R;
+    const gaps = [{ a: 0, h: armHalf }]; if (P.usbMode === 'edge') gaps.push({ a: P.usbA * D2R, h: Math.asin(Math.min(0.95, (P.usbW / 2 + 1.5) / ri)) });
+    const inGap = (a, m) => gaps.some(g => angD(a, g.a) < g.h + m), inArm = (a, m) => angD(a, 0) < armHalf + m;
+    let lug = null; for (let f = 0; f < 120 && !lug; f++) { const th = [0, 1, 2].map(i => (f + 120 * i) * D2R); if (th.every(t => !inArm(t, lw + 4 * D2R) && !inArm(t + tw, lw + 4 * D2R))) lug = th; }
+    out.lug = lug; const lugs = lug || [0, 1, 2].map(i => (60 + 120 * i) * D2R);
+        // the diffuser cup twists into the ring: 3 lugs on its foot drop down entry channels in the ring's bore and turn bayTwist deg
+    const Rc = ri - P.cupCl, bz0 = 0.9, bz1 = 1.9, bw = P.bayLugW / 2 * D2R, btw = P.bayTwist * D2R;
+    let bay = null; for (let f = 0; f < 120 && !bay; f++) { const th = [0, 1, 2].map(i => (f + 60 + 120 * i) * D2R); if (th.every(t => !inArm(t, bw + 3 * D2R) && !inArm(t + btw, bw + 3 * D2R) && !inArm(t + btw / 2, bw + 3 * D2R))) bay = th; }
+    out.bay = bay; const bays = bay || [0, 1, 2].map(i => (90 + 120 * i) * D2R);
+    out.lock = { ri, ro, rR, rRi, hb, zr, zg, dB, zgB, Rc, rL };
+    out.keepout = { front: [Rc - P.cupWall - 0.3, R], back: [rL - 0.3, R] };
+    const touchCS = k(B.intersect(k(k(CS.square([tip + 10 - P.touchX0, 200])).translate(P.touchX0, -100))));
+    out.cs = { touch: touchCS.toPolygons(), board: B.toPolygons(), shell: k(CS.circle(Rd, SEG * 2)).toPolygons(), bowl: k(CS.circle(P.bowlR, SEG * 2)).toPolygons() };
+
+    // ---------- top: dome blended into a thin disk ----------
+    const tc = topCurve(P, J); out.topCurve = tc; out.apex = tc[tc.length - 1][1];
+    const topCS = revCS([[Rd, J], ...tc]);
+    let top;
+    {
+      const inner = k(CS.union([k(topCS.offset(-P.domeWall, 'Round')), k(k(CS.square([dIn, P.domeWall + 2])).translate(0, J - 1))]));
+      const innerCS = k(inner.intersect(k(k(CS.square([dIn, 400])).translate(0, J - 1))));
+      const rec = k(new CS([[[0, J - 1], [0, J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + Math.max(0, rR - dIn)], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero'));
+      const cut = [revolveCS(innerCS), k(rec.revolve(SEG * 2))];
+      lugs.forEach(t => { cut.push(sector(t + tw - lw - 2 * D2R, t + tw + lw + 2 * D2R, rR - 0.05, rR + hb + 0.15, J - 1, J + zg + hb)); cut.push(sector(t - lw - D2R, t + lw + D2R, rR - 0.05, rR + hb + 0.15, J + zg - hb, J + zg + hb)); });
+      const rp = (P.touchX0 + tip) / 2, zPad = (() => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
+      if (P.win === 'open') cut.push(ext(off(touchCS, -P.winLap), J - 1, out.apex));
+      else cut.push(ext(off(touchCS, 0.5), J - 1, zPad - P.skin));
+      top = k(MF.difference([revolveCS(topCS), ...cut]));
+    }
+    lap('top');
+
+    // ---------- base: rounded bowl blended into the disk underside ----------
+    const bc = baseCurve(P, J, zb); out.baseCurve = bc.o;
+    const baseCS = revCS([...bc.o, [Rd, J], [0, J]]);
+    const zSo = zb0 - P.stH, zDisk = J - P.diskT2;
+    let base;
+    {
+      const outer = revolveCS(baseCS);
+      // bumps under the ESP32 module and the USB-C where the disk is too thin for them
+      const bumps = [], needM = zb0 - P.modH - 0.4 - P.baseWall;
+      const lensFor = (cx, cy, rot, hl, hw, need) => { if (need >= zDisk - 0.05) return null; const a = hl + P.bumpGrow, b = hw + P.bumpGrow, f = Math.sqrt(Math.max(0.05, 1 - (hl / a) ** 2 - (hw / b) ** 2)), h = (zDisk - need) / f + 0.2; return { m: lens(cx, cy, rot, a, b, h, zDisk + 0.01), h }; };
+      const bm = lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, needM); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; }
+      const uc = [um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2];
+      const bu = lensFor(uc[0], uc[1], urot, P.usbD / 2 + 0.6, P.usbW / 2 + 0.6, zb0 - P.usbH - 0.4 - P.baseWall); if (bu) { bumps.push(bu.m); out.bumpU = bu.h; }
+      const solid = bumps.length ? k(MF.union([outer, ...bumps]).intersect(cyl(Rd, zb - 50, J, 0, 0, SEG * 2))) : outer;
+      // cavity: inside the wall, opening 45 deg below the board ledge, and closing in at 50 deg round the holder so it prints upside down
+      const innerB = revolveCS(k(baseCS.offset(-P.baseWall, 'Round')));
+      // printed upside down, the cavity may only close in at 50 deg as it gets deeper: near the board it follows the board outline,
+      // deeper down a cone round the centre and a draft round the 18650 holder
+      const t50 = Math.tan(50 * D2R), D = 10.5, kin = open(close(off(B, -P.ledge), P.fil), D + 0.5);
+      const shrink = sweep(loopOf(kin), [[-D, zb0 + 0.01], [0.01, zb0 + 0.01], [-D, zb0 - D / t50]]);
+      const rC = R - P.ledge, cone = k(k(new CS([[[0, zb0 + 0.01], [rC - D * 0.6, zb0 + 0.01], [0, zb0 - (rC - D * 0.6) / t50]]], 'NonZero')).revolve(SEG * 2));
+      const hr = k(k(k(CS.square([P.holL + 2, P.holW + 2], true)).rotate(P.holRot)).translate(P.holX, P.holY));
+      const hrR = off(off(hr, -2), 2), zf = zb + P.floor;
+      const dr = U([sweep(loopOf(hrR), [[-1.5, zf], [0, zf], [(zb0 - zf) * t50 + 2, zb0 + 2], [-1.5, zb0 + 2]]), ext(off(hrR, -1.1), zf, zb0 + 2)]);
+      const cav = k(innerB.intersect(U([shrink, cone, dr])));
+      const cutA = [ext(bo, zb0, J + 6), cav];
+      cutA.push(box(P.modL + 1, P.modW + 1, P.modH + 0.4 + 0.01, P.modX, P.modY, zb0 - P.modH - 0.4, P.modRot));
+      base = k(MF.difference([solid, ...cutA]));
+      const lw1 = ri - rL, recB = k(new CS([[[rL - 0.3, J + 1], [rL - 0.3, zL0 - 0.3], [ri - 0.3, zL0 - 0.3 - lw1], [ri - 0.3, J - zrB], [(ri - 0.3 + rR) / 2, J - zrB - roof], [rR, J - zrB], [rR, J - zgB - hb], [rR + hb, J - zgB], [rR, J - zgB + hb], [rR, J + 1]]], 'NonZero'));
+      base = k(MF.difference([base, k(recB.revolve(SEG * 2))]));
+      const cut = [];
+      // USB-C receptacle slot, and the plug notch through the rim if it is near the edge
+      const zc = zb0 - P.usbH / 2, c2 = P.usbCl;
+      cut.push(k(k(k(MF.cube([P.usbD + c2 * 2 + 2, P.usbW + 2 * c2, P.usbH + 2 * c2], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * (P.usbD / 2 - 1), um[1] - ud[1] * (P.usbD / 2 - 1), zc)));
+      if (reach < 15) { const nl = reach + 10, nzTop = J, nzBot = Math.min(zc - P.plugH / 2, J - P.plugH); cut.push(k(k(k(MF.cube([nl, P.plugW, nzTop - nzBot], true)).rotate(0, 0, urot)).translate(um[0] + ud[0] * (0.3 + nl / 2), um[1] + ud[1] * (0.3 + nl / 2), (nzTop + nzBot) / 2))); out.usb = { zc, nTop: nzTop, nBot: nzBot }; }
+      if (P.feet && P.footR + P.footD / 2 < bc.rf) [90, 210, 330].forEach(a => cut.push(cyl(P.footD / 2, zb - 1, zb + P.footT, P.footR * Math.cos(a * D2R), P.footR * Math.sin(a * D2R), 40)));
+      base = k(MF.difference([base, ...cut]));
+    }
+    lap('base');
+    // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
+    let ringP;
+    {
+      const z0 = J - dB, z1 = J + hL, sc = 0.35, lw0 = ri - rL;
+      const prof = k(new CS([[[ri, z0], [ro - sc, z0], [ro, z0 + sc], [ro, J - zgB - hb + 0.1], [ro + hb - 0.1, J - zgB], [ro, J - zgB + hb - 0.1], [ro, J + zg - hb + 0.1], [ro + hb - 0.1, J + zg], [ro, J + zg + hb - 0.1], [ro, z1 - sc], [ro - sc, z1], [ri, z1],
+        [ri, zL1], [rL, zL1], [rL, zL0], [ri, zL0 - lw0]]], 'NonZero'));
+      const cuts = [];
+      gaps.forEach(g => cuts.push(sector(g.a - g.h, g.a + g.h, rL - 2, ro + hb + 2, z0 - 1, z1 + 1)));
+      // upper bead only on the 3 lugs that lock the top
+      lugs.forEach((t, i) => { const nx = lugs[(i + 1) % 3] + (i === 2 ? 2 * Math.PI : 0); cuts.push(sector(t + lw, nx - lw, ro - 0.02, ro + hb + 1, J + 0.15, J + zg + hb + 0.3)); });
+      // snap fingers below the ledge: slots every ~30 deg, none in the arm gap
+      const fTop = zL0 - lw0 - 0.6;
+      for (let a2 = 0; a2 < 360; a2 += 30) { const sa2 = (a2 + 15) * D2R, w = 1.2 / ro; if (!inGap(sa2, 6 * D2R)) cuts.push(sector(sa2 - w / 2, sa2 + w / 2, ri - 1, ro + hb + 1, z0 - 1, fTop)); }
+      out.fingerLen = fTop - z0;
+      // bayonet for the diffuser: entry channel, then a turn whose roof steps down by the clamp, pulling the diffuser onto the board
+      if (P.cup) {
+        const grooveCS = k(CS.union([k(new CS([[[Rc - 0.4, bz0], [Rc + P.bayH, bz0], [Rc + P.bayH, bz1], [Rc - 0.4, bz1 + P.bayH + 0.4]]], 'NonZero')).offset(0.15, 'Miter'), k(k(CS.square([1.5, bz1 - bz0 + P.bayH + 0.7])).translate(ri - 1.5, bz0 - 0.15))]));
+        const groove = k(grooveCS.revolve(SEG * 2)), m = 1.5 * D2R;
+        bays.forEach(t => {
+          cuts.push(sector(t + btw - bw - m, t + btw + bw + m, ri - 1, Rc + P.bayH + 0.2, bz0 - 0.15, z1 + 1));
+          const A0 = t - bw - m, A1 = t + btw + bw + m, N = 16;
+          for (let j = 0; j < N; j++) { const a0 = A0 + (A1 - A0) * j / N, a1 = A0 + (A1 - A0) * (j + 1) / N, am = (a0 + a1) / 2, pr = Math.min(1, Math.max(0, (t + btw + bw - am) / Math.max(1e-6, btw)));
+            cuts.push(k(k(groove.translate(0, 0, -P.clamp * pr)).intersect(sector(a0 - 0.05 * D2R, a1 + 0.05 * D2R, ri - 2, Rc + P.bayH + 1, bz0 - 2, bz1 + 3)))); }
+        });
+      }
+      ringP = k(MF.difference([k(prof.revolve(SEG * 2)), ...cuts]));
+    }
+    // ---------- diffuser cup ----------
+    let cup = null;
+    if (P.cup) {
+      const zp = P.ledH + P.cupGap, ztp = zp + P.cupT, wc = P.cupWall;
+      const sec = k(CS.union([k(k(CS.square([Rc, P.cupT])).translate(0, zp)), k(k(CS.square([wc, ztp])).translate(Rc - wc, 0))]));
+      const lugCS = k(new CS([[[Rc - 0.4, bz0], [Rc + P.bayH, bz0], [Rc + P.bayH, bz1], [Rc - 0.4, bz1 + P.bayH + 0.4]]], 'NonZero'));
+      const lugRing = k(lugCS.revolve(SEG * 2));
+      const lugs = bays.map(t => k(lugRing.intersect(sector(t - bw, t + bw, 0, Rc + 3, bz0 - 1, bz1 + 3))));
+      cup = U([k(sec.revolve(SEG * 2)), ...lugs]);
+      out.cupZ = { zp, ztp };
+    }
+    lap('cup');
+
+    // ---------- board stand-ins ----------
+    const hol = box(P.holL, P.holW, P.holH, P.holX, P.holY, zb0 - P.holH, P.holRot);
+    const mod = box(P.modL, P.modW, P.modH, P.modX, P.modY, zb0 - P.modH, P.modRot);
+    const usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
+    const pcb = ext(B, zb0, 0);
+    const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
+    top = clean(top); base = clean(base); cup = clean(cup); ringP = clean(ringP);
+    out.solids = { top, base, cup, ring: ringP, hol, mod, usb, pcb, ledM };
+
+    // ---------- checks ----------
+    const iv = (a, b2) => ivol(a, b2);
+    const anyB = iv(U([hol, mod, usb, pcb]), base) > 0.05;
+    const vr = iv(ringP, U([base, top, hol, mod, usb])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
+    const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB ? iv(usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
+    const zAt = (C, r) => { for (let i = 1; i < C.length; i++) { const a = C[i - 1], b2 = C[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) return a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); } return null; };
+    if (tip + P.clr + 1 > Rd) bad.push(`The arm sticks out of the rim: its tip is at radius ${tip.toFixed(1)} and the disk at ${Rd}. Make the disk at least ${Math.ceil(tip + P.clr + 1.6)} in radius.`);
+    else ok.push(`The whole board, arm included, sits inside the rim: the arm tip is ${(Rd - tip).toFixed(1)} mm in from the disk edge, and the lamp reads as round from every side.`);
+    if (vh > 0.05) bad.push(`The 18650 holder hits the base (${vh.toFixed(0)} mm³ overlap). Deepen the base, widen the bowl or make it boxier (higher roundness).`); else ok.push(`The 18650 holder (${P.holL} × ${P.holW} × ${P.holH} mm, check against the MYOUNG drawing) clears the bowl, with ${P.depthExtra} mm under it.`);
+    if (vm > 0.05) bad.push(`The ESP32-S3-MINI-1 module hits the base (${vm.toFixed(0)} mm³).`); else ok.push(out.bumpM ? `The ESP32 module sits in a pocket under the arm; the base disk swells into a smooth ${out.bumpM.toFixed(1)} mm bump under it, so the rest of the rim stays thin.` : `The ESP32 module fits inside the base disk under the arm.`);
+    if (vu > 0.05) bad.push(`The USB-C receptacle hits the base (${vu.toFixed(1)} mm³).`);
+    if (vp > 0.05) bad.push(`The board doesn't fit the base's pocket (${vp.toFixed(1)} mm³ overlap).`);
+    if (vt > 0.05) bad.push(`The top hits the board (${vt.toFixed(1)} mm³ overlap).`);
+    if (vp <= 0.05 && vt <= 0.05) ok.push(`The board drops into a ${P.clr} mm pocket in the base on a ${P.ledge} mm ledge. The joint sits ${J} mm above the LED face, so the top's flat underside clears the parts on the arm.`);
+    const armRoom = zb0 - (J - P.diskT2 + P.baseWall); out.num.armRoom = armRoom;
+    if (armRoom < P.backTall + 0.3) bad.push(`Under the arm there is only ${Math.max(0, armRoom).toFixed(1)} mm below the board for parts on the back (tallest ${P.backTall} mm). Thicken the base disk to ${(P.diskT2 + P.backTall + 0.3 - armRoom).toFixed(1)} mm.`);
+    if (P.armTop > J - 0.2) bad.push(`Parts on top of the arm (${P.armTop} mm) need the joint raised to ${(P.armTop + 0.3).toFixed(1)} mm or more.`);
+    // plastic over the ring's recess in the top
+    let over = 1e9; for (let r = rRi; r <= rR + hb + 1e-6; r += 0.2) { const z = zAt(tc.slice().reverse(), r) ?? zAt(tc, r); if (z != null) over = Math.min(over, z - (J + zr + (r < rR ? roof : 0))); }
+    if (!lug) bad.push('The twist-lock lugs and their entry channels collide with the arm or the USB-C gap in the ring. Move the USB-C or narrow the lugs.');
+    if (over < 1) bad.push(`Only ${Math.max(0, over).toFixed(1)} mm of the top is left over the lock ring's recess. Raise the blend or the slope, or thicken the top disk.`);
+    else ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore. Its top has 3 lugs (${P.lugW}° each): the top drops over them through 3 channels and turns ${P.twist}° until it clicks. Below the ledge it has slotted fingers (${out.fingerLen.toFixed(1)} mm) with a 45° bead that snap into a groove in the base. The arm passes through a gap in the ring. ${over.toFixed(1)} mm of the top covers the recess.`);
+    if (cup) {
+      const vl = iv(ledM, cup), gap = cup.minGap(top, 3), vd = gap < 0.05 ? iv(cup, top) : 0;
+      out.num.cupGap = gap;
+      if (vl > 0.01) bad.push('The diffuser touches the LEDs.');
+      if (vd > 0.01 || gap < 0.6) bad.push(`The diffuser cup comes within ${gap.toFixed(1)} mm of the dome. Lower the gap, or make the dome taller or wider.`);
+      else ok.push(`The PC diffuser twists into the ring: its 3 lugs drop down channels in the ring's bore and turn ${P.bayTwist}° to lock, so nothing is screwed into the PC and the board's peg holes go unused. It stays ${gap >= 3 ? 'more than 3' : gap.toFixed(1)} mm clear of the dome, with its plate ${P.cupGap} mm above the LED tops.`);
+      const vcr = iv(cup, ringP); out.num.clampVol = vcr; if (vcr > 6) bad.push(`The diffuser's lugs bite too deep into the ring (${vcr.toFixed(1)} mm³). Lower the clamp.`);
+      if (!bay) bad.push('The diffuser lugs and their turn collide with the arm gap in the ring. Narrow the lugs or the turn.');
+      let lc = 1e9; L.forEach(l => { lc = Math.min(lc, Rc - P.cupWall - (Math.hypot(l.x, l.y) + P.ledW * 0.71)); }); out.num.ledCup = lc; if (lc < 0.3) bad.push(`The diffuser wall comes within ${lc.toFixed(1)} mm of the outer LEDs.`);
+    }
+    ok.push(`No screws: the board drops into the centre ring onto a ${P.ledgeW} mm ledge, keyed by the arm in the ring's gap. Twisting the diffuser in pulls its foot ${P.clamp} mm down a ramp onto the board's edge and clamps it there. On the PCB, keep the edge clear of parts on both sides: the front from r ${out.keepout.front[0].toFixed(1)} and the back from r ${out.keepout.back[0].toFixed(1)} out to the edge. The standoffs and peg holes are no longer needed.`);
+    const zPad0 = (() => { const rp = (P.touchX0 + tip) / 2; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
+    out.num.usbReach = reach;
+    if (reach >= 15) bad.push(P.usbMode === 'arm' ? `The USB-C on the arm's edge (x = ${P.usbX}) faces sideways into the rim and ends up ${reach.toFixed(0)} mm inside it, so no plug can reach it. With the arm hidden in the rim, only the arm tip reaches the rim edge.` : `The USB-C on the board's circle edge (${P.usbA}°) ends up ${reach.toFixed(0)} mm inside the rim, so no plug can reach it.`);
+    else if (reach > 1.5) X.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge; the plug goes into a ${P.plugW} × ${P.plugH} mm notch, which takes most cables but not a chunky overmold.`);
+    else ok.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge, under a small notch.`);
+    { const ux0 = Math.max(um[0], um[0] - ud[0] * P.usbD) + (P.usbMode === 'arm' ? P.usbW / 2 : 0); if (ux0 > P.touchX0 - 1.5) X.push(`The USB-C reaches into the touch electrode (which starts at x = ${P.touchX0}); its grounded shell would swamp the touch reading.`); }
+    if (P.win === 'open') ok.push(`Touch: the rim has a window over the bare electrode at the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${P.winLap} mm inside its edge; the finger sits in a dish about ${(zPad0 - 0).toFixed(1)} mm deep.`);
+    else ok.push(`Touch pad: under a ${P.skin} mm skin of the rim, invisible from outside. Re-tune the threshold for touch through plastic.`);
+    ok.push(`Prints without supports: the top rim-down, the lock ring tab-side down, the cup plate-down, and the base upside down (joint face on the bed). The bowl's inside closes in at 50° round the holder and ends in a short bridge, and near the board it follows the board outline, closing in at 50° as it deepens.`);
+    const bb = [top, base, ringP].map(m => m.boundingBox());
+    const mn = [0, 1, 2].map(i => Math.min(...bb.map(b => b.min[i]))), mx = [0, 1, 2].map(i => Math.max(...bb.map(b => b.max[i])));
+    out.num.size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+    out.num.rim = P.diskT + P.diskT2;
+    out.num.overhang = (() => { let w = 0; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if (a[1] < J + P.diskT + 0.5) continue; const ang = Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) / D2R; if (a[0] < dR * 0.99) w = Math.max(w, a[0] * 2 * (ang < 35 ? 1 : 0)); } return w; })();
+    out.num.vol = { top: top.volume(), base: base.volume(), ring: ringP.volume(), cup: cup ? cup.volume() : 0 };
+    out.num.leds = L.length; lap('checks'); out.tm = tm;
+    return out;
+  }
+
+  function clean(m) { if (!m) return m; const p = m.decompose().filter(q => { const v = q.volume(); if (v < 0.5) { q.delete(); return false; } return true; }); if (p.length === 1) return k(p[0]); const u = k(MF.union(p)); p.forEach(q => q.delete()); return u; }
+  function section(m, y = 0) {
+    if (!m) return [];
+    const r = k(m.rotate(-90, 0, 0)); // y -> -z... slice at the plane y = 0
+    const cs = k(r.slice(-y));
+    return cs.toPolygons().map(p => p.map(v => [v[0], v[1]]));
+  }
+  function plan(m) { return m ? k(m.project()).toPolygons() : []; }
+  function meshOf(m) { const g = m.getMesh(); return { pos: g.vertProperties, idx: g.triVerts, np: g.numProp }; }
+  return { build, section, plan, meshOf, free, leds, clean };
+}
+export function area(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
+
+// ---------- KiCad .kicad_pcb import ----------
+export function parseKicad(txt) {
+  let i = 0; const n = txt.length;
+  function parse() {
+    const st = [[]];
+    while (i < n) {
+      const c = txt[i];
+      if (c === '(') { st.push([]); i++; }
+      else if (c === ')') { const t = st.pop(); st[st.length - 1].push(t); i++; }
+      else if (c === '"') { let j = i + 1, s = ''; while (j < n && txt[j] !== '"') { if (txt[j] === '\\') { s += txt[j + 1]; j += 2; } else s += txt[j++]; } st[st.length - 1].push(s); i = j + 1; }
+      else if (/\s/.test(c)) i++;
+      else { let j = i; while (j < n && !/[\s()"]/.test(txt[j])) j++; st[st.length - 1].push(txt.slice(i, j)); i = j; }
+    }
+    return st[0][0];
+  }
+  const root = parse(); if (!root || root[0] !== 'kicad_pcb') throw new Error('Not a .kicad_pcb file');
+  const get = (e, k) => e.find(x => Array.isArray(x) && x[0] === k);
+  const all = (e, k) => e.filter(x => Array.isArray(x) && x[0] === k);
+  const num = (e, j = 1) => e ? parseFloat(e[j]) : 0;
+  const pt = e => [num(e, 1), num(e, 2)];
+  const segs = [];
+  const addShape = (e, T) => {
+    const L = get(e, 'layer'); if (!L || L[1] !== 'Edge.Cuts') return;
+    const tf = p => T ? T(p) : p, ty = e[0].replace(/^(gr|fp)_/, '');
+    if (ty === 'line') segs.push([tf(pt(get(e, 'start'))), tf(pt(get(e, 'end')))]);
+    else if (ty === 'arc') {
+      const a = tf(pt(get(e, 'start'))), b = tf(pt(get(e, 'mid'))), c = tf(pt(get(e, 'end')));
+      const cc = circ3(a, b, c); if (!cc) { segs.push([a, c]); return; }
+      let a0 = Math.atan2(a[1] - cc[1], a[0] - cc[0]), a1 = Math.atan2(b[1] - cc[1], b[0] - cc[0]), a2 = Math.atan2(c[1] - cc[1], c[0] - cc[0]);
+      const ccw = ((a1 - a0 + 4 * Math.PI) % (2 * Math.PI)) < ((a2 - a0 + 4 * Math.PI) % (2 * Math.PI));
+      let sw = ((a2 - a0) + 4 * Math.PI) % (2 * Math.PI); if (!ccw) sw = sw - 2 * Math.PI;
+      const N = Math.max(4, Math.ceil(Math.abs(sw) / (3 * D2R))); let p = a;
+      for (let j = 1; j <= N; j++) { const t = a0 + sw * j / N, q = j === N ? c : [cc[0] + cc[2] * Math.cos(t), cc[1] + cc[2] * Math.sin(t)]; segs.push([p, q]); p = q; }
+      arcs.push(cc);
+    } else if (ty === 'circle') {
+      const c = tf(pt(get(e, 'center'))), d = tf(pt(get(e, 'end'))), r = Math.hypot(d[0] - c[0], d[1] - c[1]); arcs.push([c[0], c[1], r]);
+      const N = 120; for (let j = 0; j < N; j++) { const t0 = j / N * 2 * Math.PI, t1 = (j + 1) / N * 2 * Math.PI; segs.push([[c[0] + r * Math.cos(t0), c[1] + r * Math.sin(t0)], [c[0] + r * Math.cos(t1), c[1] + r * Math.sin(t1)]]); }
+    } else if (ty === 'rect') { const a = tf(pt(get(e, 'start'))), b = tf(pt(get(e, 'end'))); const q = [a, [b[0], a[1]], b, [a[0], b[1]]]; for (let j = 0; j < 4; j++) segs.push([q[j], q[(j + 1) % 4]]); }
+    else if (ty === 'poly') { const P = all(get(e, 'pts') || [], 'xy').map(x => tf(pt(x))); for (let j = 0; j < P.length; j++) segs.push([P[j], P[(j + 1) % P.length]]); }
+  };
+  const arcs = [];
+  root.forEach(e => { if (Array.isArray(e) && /^gr_/.test(e[0])) addShape(e); });
+  const fps = [];
+  all(root, 'footprint').concat(all(root, 'module')).forEach(f => {
+    const at = get(f, 'at'), x = num(at, 1), y = num(at, 2), r = at && at[3] ? parseFloat(at[3]) : 0, lay = (get(f, 'layer') || [])[1] || '';
+    let ref = ''; const pr = all(f, 'property').find(p => p[1] === 'Reference'); if (pr) ref = pr[2]; else { const ft = all(f, 'fp_text').find(p => p[1] === 'reference'); if (ft) ref = ft[2]; }
+    const c = Math.cos(r * D2R), s = Math.sin(r * D2R), T = p => [x + p[0] * c + p[1] * s, y - p[0] * s + p[1] * c];
+    f.forEach(e => { if (Array.isArray(e) && /^fp_/.test(e[0])) addShape(e, T); });
+    const pads = all(f, 'pad').map(p => { const pa = get(p, 'at'), dr = get(p, 'drill'); return { type: p[2], pos: T(pt(pa)), drill: dr ? parseFloat(dr[1] === 'oval' ? dr[2] : dr[1]) : 0, size: pt(get(p, 'size')) }; });
+    fps.push({ name: f[1], ref, x, y, rot: r, back: /^B\./.test(lay), pads });
+  });
+  // chain edge segments into the outer loop
+  const key = p => p[0].toFixed(3) + ',' + p[1].toFixed(3), adj = new Map();
+  segs.forEach((s, j) => [0, 1].forEach(e => { const kk = key(s[e]); if (!adj.has(kk)) adj.set(kk, []); adj.get(kk).push([j, e]); }));
+  const used = new Set(), loops = [];
+  segs.forEach((s, j) => { if (used.has(j)) return; const L = [s[0]]; let cur = j, end = 1; used.add(j);
+    for (let guard = 0; guard < segs.length + 2; guard++) { const p = segs[cur][end]; const nx = (adj.get(key(p)) || []).find(([jj]) => !used.has(jj)); if (!nx) break; L.push(p); used.add(nx[0]); cur = nx[0]; end = 1 - nx[1]; }
+    if (L.length > 2) loops.push(L); });
+  if (!loops.length) throw new Error('No board outline on Edge.Cuts');
+  loops.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+  const outline = loops[0];
+  // frame: centre = centre of the largest Edge.Cuts arc; arm = direction to the farthest outline point
+  arcs.sort((a, b) => b[2] - a[2]);
+  let cen, R;
+  if (arcs.length) { cen = [arcs[0][0], arcs[0][1]]; R = arcs[0][2]; }
+  else { const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]); cen = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; R = (Math.max(...ys) - Math.min(...ys)) / 2; }
+  let far = outline[0], fd = 0; outline.forEach(p => { const d = Math.hypot(p[0] - cen[0], p[1] - cen[1]); if (d > fd) { fd = d; far = p; } });
+  const th = Math.atan2(-(far[1] - cen[1]), far[0] - cen[0]); // maths angle of the arm
+  const toF = p => { const u = p[0] - cen[0], v = -(p[1] - cen[1]); return [u * Math.cos(-th) - v * Math.sin(-th), u * Math.sin(-th) + v * Math.cos(-th)]; };
+  const rotF = r => r - th / D2R; // KiCad rotation is CCW on screen = maths CCW after the y flip
+  let ol = outline.map(toF); if (area(ol) < 0) ol.reverse();
+  const res = { outline: ol, R, armLen: fd - R, found: [] };
+  const fpF = fps.map(f => ({ ...f, p: toF([f.x, f.y]), r: rotF(f.rot), padsF: f.pads.map(p => ({ ...p, p: toF(p.pos) })) }));
+  // arm width: outline span across y near the arm's middle
+  { const xm = R + (fd - R) / 2, ys = []; for (let j = 0; j < ol.length; j++) { const a = ol[j], b = ol[(j + 1) % ol.length]; if ((a[0] - xm) * (b[0] - xm) <= 0 && a[0] !== b[0]) ys.push(a[1] + (b[1] - a[1]) * (xm - a[0]) / (b[0] - a[0])); } if (ys.length >= 2) res.armW = Math.max(...ys) - Math.min(...ys); }
+  const leds = fpF.filter(f => /SK6812|WS2812|LED.*(5050|3535)|5050/i.test(f.name) || (/^(D|LED)\d+$/.test(f.ref) && /LED/i.test(f.name)));
+  if (leds.length) { res.rings = [{ pts: leds.map(f => [f.p[0], f.p[1], f.r]) }]; res.found.push(`${leds.length} LEDs`); }
+  const so = fpF.filter(f => /standoff|spacer|smtso|wa-smsi|9774|mountinghole|M3/i.test(f.name) && !/USB|LED/i.test(f.name));
+  if (so.length) { res.stR = so.reduce((s, f) => s + Math.hypot(...f.p), 0) / so.length; res.stA = so.map(f => +(Math.atan2(f.p[1], f.p[0]) / D2R).toFixed(1)); res.found.push(`${so.length} M3 standoffs`); }
+  const np = []; fpF.forEach(f => f.padsF.forEach(p => { if (p.type === 'np_thru_hole' && p.drill > 2.4 && p.drill < 3.2 && !/standoff|spacer|mount/i.test(f.name)) np.push(p); }));
+  if (np.length) { res.pegR = np.reduce((s, p) => s + Math.hypot(...p.p), 0) / np.length; res.pegA = np.map(p => +(Math.atan2(p.p[1], p.p[0]) / D2R).toFixed(1)); res.pegHole = np[0].drill; res.found.push(`${np.length} Ø${np[0].drill} peg holes`); }
+  const usb = fpF.find(f => /USB/i.test(f.name)); if (usb) { const ax = usb.p[0] > R + 1 ? 'arm' : 'edge'; res.usbMode = Math.abs(usb.p[1]) < 4 && usb.p[0] > R + 20 ? 'tip' : ax; res.usbX = +usb.p[0].toFixed(1); res.usbA = +(Math.atan2(usb.p[1], usb.p[0]) / D2R).toFixed(1); res.found.push(`USB-C ${usb.ref} at x ${res.usbX}`); }
+  const bt = fpF.find(f => /^BT\d/.test(f.ref) || /18650|battery|1042/i.test(f.name)); if (bt) { res.holX = +bt.p[0].toFixed(2); res.holY = +bt.p[1].toFixed(2); res.holRot = +(((bt.r % 180) + 180) % 180).toFixed(1); res.found.push(`18650 holder ${bt.ref}`); }
+  const md = fpF.find(f => /ESP32/i.test(f.name)); if (md) { res.modX = +md.p[0].toFixed(2); res.modY = +md.p[1].toFixed(2); res.modRot = +md.r.toFixed(1); res.found.push(`ESP32 ${md.ref}`); }
+  const tp = fpF.find(f => /touch/i.test(f.name)); if (tp) { res.found.push(`touch pad ${tp.ref}`); }
+  return res;
+}
+function circ3(a, b, c) {
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])); if (Math.abs(d) < 1e-9) return null;
+  const s = p => p[0] * p[0] + p[1] * p[1];
+  const x = (s(a) * (b[1] - c[1]) + s(b) * (c[1] - a[1]) + s(c) * (a[1] - b[1])) / d, y = (s(a) * (c[0] - b[0]) + s(b) * (a[0] - c[0]) + s(c) * (b[0] - a[0])) / d;
+  return [x, y, Math.hypot(a[0] - x, a[1] - y)];
+}

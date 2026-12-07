@@ -1,0 +1,49 @@
+// DOMELAB — the geometry runs here, off the page's thread. Manifold 3.5.5 (WASM inlined as base64 in lib/).
+import Module from './lib/manifold.js';
+import { WASM_B64 } from './lib/manifold-wasm.js';
+import { make } from './geom.js';
+
+let G = null;
+const ready = Module({ wasmBinary: Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)) }).then((M) => { M.setup(); G = make(M); });
+const PARTS = ['top', 'base', 'ring', 'cup', 'hol', 'mod', 'usb', 'sos', 'pcb'];
+const meshOf = (m) => { if (!m || m.isEmpty()) return null; const g = m.getMesh(); return { pos: g.vertProperties.slice(), idx: g.triVerts.slice(), np: g.numProp }; };
+
+function stl(m, name, tf) {
+  const g = m.getMesh(), V = g.vertProperties, T = g.triVerts, np = g.numProp, n = T.length / 3;
+  const b = new ArrayBuffer(84 + 50 * n), v = new DataView(b);
+  new Uint8Array(b).set(new TextEncoder().encode(name.slice(0, 79))); v.setUint32(80, n, true);
+  let o = 84; const P = (i) => tf([V[i * np], V[i * np + 1], V[i * np + 2]]);
+  for (let t = 0; t < n; t++) {
+    const a = P(T[3 * t]), bb = P(T[3 * t + 1]), c = P(T[3 * t + 2]);
+    const u = [bb[0] - a[0], bb[1] - a[1], bb[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0]; const l = Math.hypot(nx, ny, nz) || 1;
+    v.setFloat32(o, nx / l, true); v.setFloat32(o + 4, ny / l, true); v.setFloat32(o + 8, nz / l, true);
+    [a, bb, c].forEach((p, k) => { v.setFloat32(o + 12 + k * 12, p[0], true); v.setFloat32(o + 16 + k * 12, p[1], true); v.setFloat32(o + 20 + k * 12, p[2], true); });
+    o += 50;
+  }
+  return new Uint8Array(b);
+}
+
+onmessage = async (e) => {
+  const { id, type, P } = e.data;
+  try {
+    await ready;
+    if (type === 'build') {
+      const o = G.build(P, 'preview'), S = o.solids, msh = {}, tr = [];
+      for (const k of PARTS) { msh[k] = meshOf(S[k]); if (msh[k]) tr.push(msh[k].pos.buffer, msh[k].idx.buffer); }
+      const ua = P.usbMode === 'tip' ? 0 : P.usbMode === 'arm' ? -90 : P.usbA, sec = {};
+      for (const k of PARTS) if (S[k]) sec[k] = { arm: G.section(S[k], 0), usb: G.section(S[k].translate(P.usbMode === 'arm' ? -P.usbX : 0, 0, 0).rotate(0, 0, -ua), 0) };
+      postMessage({ id, type: 'built', msh, sec, cs: o.cs, leds: o.leds, st: o.st, pg: o.pg, checks: o.checks, warn: o.warn, ok: o.ok, num: o.num, depth: o.depth, apex: o.apex, J: o.J,
+        topCurve: o.topCurve, usbPt: o.usbPt, keepout: o.keepout, lock: o.lock, lug: o.lug, bay: o.bay, cupZ: o.cupZ, tm: o.tm }, tr);
+    } else if (type === 'stl') {
+      const o = G.build(P, 'export'), S = o.solids, files = [], bb = (m) => m.boundingBox();
+      const t = bb(S.top), b = bb(S.base), r = bb(S.ring);
+      files.push({ name: 'domelab-top.stl', data: stl(S.top, 'DOMELAB top: dome and disk. Rim down.', (p) => [p[0], p[1], p[2] - t.min[2]]) });
+      files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Tab side down.', (p) => [p[0], p[1], p[2] - r.min[2]]) });
+      files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed.', (p) => [p[0], -p[1], b.max[2] - p[2]]) });
+      if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down.', (p) => [p[0], -p[1], c.max[2] - p[2]]) }); }
+      postMessage({ id, type: 'stl', files }, files.map((f) => f.data.buffer));
+    }
+  } catch (err) { postMessage({ id, type: 'error', msg: String((err && err.message) || err), stack: String(err && err.stack || '') }); }
+};
+postMessage({ type: 'hello' });
