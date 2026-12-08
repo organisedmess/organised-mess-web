@@ -9,8 +9,20 @@ const $ = (s) => document.querySelector(s), D2R = Math.PI / 180;
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const BOARD_KEYS = ['R', 'armW', 'armLen', 'pcbT', 'stR', 'stA', 'stH', 'stD', 'pegR', 'pegA', 'pegHole', 'holL', 'holW', 'holH', 'holX', 'holY', 'holRot', 'modX', 'modY', 'modRot', 'modL', 'modW', 'modH', 'usbA', 'usbX', 'usbMode', 'usbW', 'usbH', 'usbD', 'touchX0', 'rings', 'ledW', 'ledH', 'armTop', 'backTall', 'outline'];
-const PAGE = { filament: { top: 'petg-basic/30106', ring: 'abs-gf/41101', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null };
-const KEY = 'domelab.v2';
+const PAGE = { filament: { top: 'petg-basic/30106', ring: 'petg-basic/30105', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null, tolAuto: true,
+  print: { top: { n: 0.8, lw: 1.0, h: 0.24, shrink: null }, base: { n: 0.8, lw: 0.82, h: 0.24, shrink: null }, cup: { n: 0.8, lw: 1.0, h: 0.24, shrink: null }, ring: { n: 0.4, lw: 0.42, h: 0.16, shrink: null } } };
+// Typical values (snap-fit guides and filament data sheets); print a test ring to confirm. shrink: XY %, Z about half.
+// strain: % a snap can stretch once; rep: % it can stretch over and over (opened often).
+const MAT = { 'abs-gf': { name: 'ABS-GF', shrink: 0.35, strain: 1.0, rep: 0.6 }, 'abs-filament': { name: 'ABS', shrink: 0.6, strain: 2.5, rep: 1.5 },
+  'petg-basic': { name: 'PETG', shrink: 0.3, strain: 4, rep: 2.5 }, 'petg-matte': { name: 'PETG', shrink: 0.3, strain: 4, rep: 2.5 }, 'petg-translucent': { name: 'PETG', shrink: 0.3, strain: 4, rep: 2.5 },
+  'petg-hf': { name: 'PETG HF', shrink: 0.3, strain: 4, rep: 2.5 }, 'petg-cf': { name: 'PETG-CF', shrink: 0.2, strain: 2, rep: 1.2 }, 'pc-filament': { name: 'PC', shrink: 0.5, strain: 4, rep: 2.5 }, 'pc-fr': { name: 'PC FR', shrink: 0.5, strain: 3.5, rep: 2 } };
+const matOf = (k) => MAT[colour(S.filament[k]).f] || MAT['petg-basic'];
+const shrinkOf = (k) => (S.print[k].shrink != null && S.print[k].shrink !== '' ? +S.print[k].shrink : matOf(k).shrink);
+// a wall of n lines on a slicer: first line lw, each further line adds lw minus the overlap of round-ended lines
+const wallOf = (t, p) => { const sp = p.lw - p.h * (1 - Math.PI / 4), n = Math.max(1, Math.round(1 + (t - p.lw) / sp)); return { n, t: +(p.lw + (n - 1) * sp).toFixed(3) }; };
+const layersOf = (t, p) => { const n = Math.max(1, Math.round(t / p.h)); return { n, t: +(n * p.h).toFixed(3) }; };
+const sig = (k) => 0.04 + 0.12 * S.print[k].n + 0.3 * shrinkOf(k) / 100 * 52; // radial accuracy, mm, after shrink compensation
+const KEY = 'domelab.v3';
 let S;
 try { S = Object.assign(clone(DEFAULTS), clone(PAGE), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = Object.assign(clone(DEFAULTS), clone(PAGE)); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -23,10 +35,10 @@ const SECTIONS = [
   ['Board', 'The v3 PCB from the status note until a .kicad_pcb is loaded.', [['R', 'Board radius', 'mm', 0.1], ['armW', 'Arm width', 'mm', 0.1], ['armLen', 'Arm past the circle', 'mm', 0.5], ['holL', '18650 holder length', 'mm', 0.1, 'Check against the MYOUNG drawing'], ['holW', 'Holder width', 'mm', 0.1], ['holH', 'Holder height', 'mm', 0.1], ['modX', 'ESP32 module centre x', 'mm', 0.5], ['touchX0', 'Touch electrode starts at x', 'mm', 0.5], ['armTop', 'Tallest part on the arm top', 'mm', 0.1], ['backTall', 'Tallest other back part', 'mm', 0.1]], 'board'],
   ['Disk and base', 'The arm hides inside the rim; the base is a half-dome under it.', [['diskR', 'Disk radius', 'mm', 0.5], ['diskT', 'Top disk at the rim', 'mm', 0.1], ['diskT2', 'Base disk', 'mm', 0.1], ['joint', 'Joint above the LED face', 'mm', 0.1], ['bowlR', 'Bowl radius', 'mm', 0.5], ['flat', 'Flat spot Ø', 'mm', 0.5], ['round', 'Bowl roundness', '', 0.05, '2 is a half-round; higher is boxier'], ['blend2', 'Bowl blend into the disk', 'mm', 0.5], ['depthExtra', 'Space under the holder', 'mm', 0.5]],
     'disk', [['band', 'Straight band under the disk', 'mm', 0.5], ['baseWall', 'Base wall', 'mm', 0.1], ['floor', 'Floor', 'mm', 0.1], ['bumpGrow', 'Bump spread', 'mm', 0.5], ['clr', 'Clearance round the arm', 'mm', 0.05], ['ledge', 'Ledge under the arm', 'mm', 0.1], ['fil', 'Fillet where the arm meets the circle', 'mm', 0.5], ['winLap', 'Rim over the touch edge', 'mm', 0.1], ['skin', 'Skin over the touch (skin option)', 'mm', 0.1]]],
-  ['Centre ring', 'Holds the board on a ledge and the diffuser in its bore; the top twists onto its lugs; it snaps into the base.', [['ledgeW', 'Ledge under the board', 'mm', 0.1], ['ledgeT', 'Ledge thickness', 'mm', 0.1], ['boardCl', 'Bore clearance to the board', 'mm', 0.05], ['lockW', 'Ring wall', 'mm', 0.1], ['twist', 'Top twist to lock', '°', 1], ['lugW', 'Top lug width', '°', 1], ['ringDrop', 'Depth below the joint', 'mm', 0.5]],
-    'ring', [['lockH', 'Height above the joint', 'mm', 0.1], ['lockC', 'Fit clearance', 'mm', 0.05], ['lockB', 'Bead size', 'mm', 0.05]]],
-  ['PC diffuser', 'Twists into the centre ring and clamps the board; nothing screws into the PC.', [['cupGap', 'LED to plate gap', 'mm', 0.5], ['cupT', 'Plate', 'mm', 0.1], ['cupWall', 'Wall', 'mm', 0.1], ['bayTwist', 'Twist to lock', '°', 1], ['clamp', 'Clamp travel', 'mm', 0.05, 'How far the ramp pulls the foot down onto the board']],
-    'cup', [['bayH', 'Lug depth', 'mm', 0.05], ['bayLugW', 'Lug width', '°', 1], ['cupCl', 'Clearance in the bore', 'mm', 0.05]]],
+  ['Centre ring', 'Holds the board on a ledge and the diffuser in its bore.', [['ledgeW', 'Ledge under the board', 'mm', 0.1], ['ledgeT', 'Ledge thickness', 'mm', 0.1], ['lockW', 'Ring wall', 'mm', 0.1], ['twist', 'Top twist to lock', '°', 1], ['lugW', 'Top lug width', '°', 1], ['ringDrop', 'Depth below the joint (snap)', 'mm', 0.5], ['fingerT', 'Snap finger thickness', 'mm', 0.05], ['snapB', 'Snap bead past the clearance', 'mm', 0.05], ['collarW', 'Base collar wall (trapped)', 'mm', 0.1]],
+    'ring', [['lockH', 'Height above the joint', 'mm', 0.1], ['lockB', 'Top lug bead', 'mm', 0.05], ['lockC', 'Top lock clearance (manual)', 'mm', 0.05], ['boardCl', 'Board clearance (manual)', 'mm', 0.05], ['baseRingCl', 'Ring in base clearance (manual)', 'mm', 0.05], ['roofCl', 'Ring under the top (manual)', 'mm', 0.05]]],
+  ['PC diffuser', 'Twists into the centre ring and clamps the board; nothing screws into the PC.', [['cupGap', 'LED to plate gap', 'mm', 0.5], ['cupT', 'Plate', 'mm', 0.1], ['cupWall', 'Wall', 'mm', 0.1], ['bayTwist', 'Twist to lock', '°', 1], ['springTravel', 'Spring travel', 'mm', 0.05, 'How far the ramp pushes the lugs into the spring bridges'], ['leafT', 'Spring bridge', 'mm', 0.05], ['clamp', 'Ramp squeeze (ramp option)', 'mm', 0.05]],
+    'cup', [['bayH', 'Lug depth', 'mm', 0.05], ['bayLugW', 'Lug width', '°', 1], ['leafSlot', 'Slot over the bridge', 'mm', 0.1], ['cupCl', 'Clearance in the bore (manual)', 'mm', 0.05], ['bayCl', 'Lug clearance (manual)', 'mm', 0.05]]],
   ['USB-C', '', [['usbX', 'Position along the arm', 'mm', 0.5], ['usbA', 'Angle (circle-edge option)', '°', 1], ['plugW', 'Plug notch width', 'mm', 0.5], ['plugH', 'Plug notch height', 'mm', 0.5]], 'usb'],
 ];
 function panelHTML() {
@@ -36,12 +48,15 @@ function panelHTML() {
     h += `<h3>${t}</h3>${b ? `<p class="blurb">${b}</p>` : ''}`;
     if (id === 'board') h += `<label class="drop" id="drop">Drop <b>lamp.kicad_pcb</b> here, or click to choose it</label><p class="found" id="found"></p>`;
     if (id === 'usb') h += `<div class="row full"><select id="usbMode" class="field"><option value="arm">On the arm's bottom edge, near the circle (as on the PCB)</option><option value="tip">At the arm tip, at the rim edge</option><option value="edge">On the circle edge</option></select></div>`;
-    if (id === 'cup') h += `<div class="row"><label for="cup">Include the diffuser</label><input type="checkbox" id="cup"></div>`;
+    if (id === 'cup') h += `<div class="row"><label for="cup">Include the diffuser</label><input type="checkbox" id="cup"></div><div class="row full"><select id="cupHold" class="field"><option value="spring">Clamp: ramp onto spring bridges in the ring (forgiving)</option><option value="ramp">Clamp: rigid ramp (needs accurate prints)</option></select></div>`;
+    if (id === 'ring') h += `<div class="row full"><select id="ringHold" class="field"><option value="snap">Ring snaps into the base (fingers; PETG or PC ring)</option><option value="trapped">Ring trapped between top and base (top locks onto a base collar; no flexing)</option></select></div>`;
     h += rows.map(row).join('');
     if (id === 'disk') h += `<div class="row full"><select id="win" class="field"><option value="open">Touch: open window over the bare electrode</option><option value="skin">Touch: thin skin of plastic over it</option></select></div>`;
     if (more) h += `<details class="more"><summary>More</summary>${more.map(row).join('')}</details>`;
     if (id === 'board') h += `<div class="actions"><button class="btn small ghost" id="bDefBoard" type="button">Back to the v3 status-note board</button></div>`;
   });
+  h += `<h3>Print</h3><p class="blurb">Walls snap to whole lines and thicknesses to whole layers of each part's nozzle; STLs are scaled up for each material's shrink; clearances come from the nozzles and materials of the parts that meet.</p>`;
+  h += `<div class="row"><label for="tolAuto">Clearances from print settings</label><input type="checkbox" id="tolAuto"></div><div id="prints"></div>`;
   h += `<h3>Preview light</h3><div class="row"><label for="lightCol">LED colour</label><input type="color" id="lightCol" style="justify-self:end"></div><div class="row"><label for="n_bright">Brightness</label><input type="number" id="n_bright" min="0" max="1" step="0.05"></div>`;
   h += `<div class="actions"><button class="btn small ghost" id="bReset" type="button">Reset the shell</button></div>`;
   return h;
@@ -56,23 +71,36 @@ function filsHTML() {
       <div class="swatches">${COLORS.filter((x) => x.f === c.f).map((x) => `<button type="button" title="${esc(x.name)} · ${x.code}${x.tr ? ' · translucent' : ''}" class="${x.tr ? 'tr' : ''}${x.est ? ' est' : ''}" style="background-color:${x.hex}" data-id="${x.f}/${x.code}" aria-pressed="${x.f + '/' + x.code === S.filament[k]}"></button>`).join('')}</div></div>`;
   }).join('') + `<p class="hover">ABS-GF, ABS and PETG from the Isles Institute fab manager's Bambu catalogue; the diffuser stays PC. Dotted swatches are approximate (no hex in the catalogue).</p>`;
 }
-function drawFils() { $('#fils').innerHTML = filsHTML(); }
+function drawFils() { $('#fils').innerHTML = filsHTML(); drawPrints(); }
+function drawPrints() {
+  const el = $('#prints'); if (!el) return;
+  el.innerHTML = PARTS.map(([k, n]) => { const p = S.print[k], m = matOf(k); return `<div class="fil" data-print="${k}"><div class="fh"><span class="sw" style="background:${colour(S.filament[k]).hex}"></span><b>${n}</b><span class="nm">${esc(m.name)}</span></div>
+    <div class="row"><label>Nozzle</label><select data-k="n" class="field">${[0.4, 0.6, 0.8].map((v) => `<option value="${v}"${v === +p.n ? ' selected' : ''}>${v} mm</option>`).join('')}</select></div>
+    <div class="row"><label>Line width <small>mm</small></label><input type="number" data-k="lw" step="0.01" value="${p.lw}"></div>
+    <div class="row"><label>Layer height <small>mm</small></label><input type="number" data-k="h" step="0.02" value="${p.h}"></div>
+    <div class="row"><label>Shrink <small>% XY</small></label><input type="number" data-k="shrink" step="0.05" placeholder="${m.shrink}" value="${p.shrink == null ? '' : p.shrink}"></div></div>`; }).join('');
+}
 $('#panel').addEventListener('change', (e) => {
+  const pp = e.target.closest('[data-print]');
+  if (pp) { const k = pp.dataset.print, key = e.target.dataset.k, v = e.target.value; if (key === 'shrink') S.print[k].shrink = v === '' ? null : +v; else S.print[k][key] = +v;
+    if (key === 'n') { const d = { 0.4: [0.42, 0.16], 0.6: [0.62, 0.24], 0.8: [0.82, 0.24] }[+v]; S.print[k].lw = d[0]; S.print[k].h = d[1]; drawPrints(); } changed(); return; }
   const t = e.target, fil = t.closest('.fil');
-  if (fil && t.tagName === 'SELECT') { const k = fil.dataset.part, first = COLORS.find((c) => c.f === t.value); S.filament[k] = first.f + '/' + first.code; drawFils(); applyLook(); save(); return; }
+  if (fil && t.tagName === 'SELECT') { const k = fil.dataset.part, first = COLORS.find((c) => c.f === t.value); S.filament[k] = first.f + '/' + first.code; drawFils(); applyLook(); changed(); return; }
   if (t.id && t.id.startsWith('n_')) { const k = t.id.slice(2), v = parseFloat(t.value); if (!isFinite(v)) return; S[k] = v; if (k === 'bright') { applyLook(); save(); return; } changed(); }
   if (t.id === 'usbMode') { S.usbMode = t.value; changed(); }
   if (t.id === 'win') { S.win = t.value; changed(); }
   if (t.id === 'cup') { S.cup = t.checked; changed(); }
+  if (t.id === 'cupHold' || t.id === 'ringHold') { S[t.id] = t.value; changed(); }
+  if (t.id === 'tolAuto') { S.tolAuto = t.checked; changed(); }
 });
 $('#panel').addEventListener('click', (e) => {
-  const b = e.target.closest('.swatches button'); if (b) { S.filament[b.closest('.fil').dataset.part] = b.dataset.id; drawFils(); applyLook(); save(); drawSec(); drawPlan(); tableAndStats(); }
+  const b = e.target.closest('.swatches button'); if (b) { const k = b.closest('.fil').dataset.part, before = matOf(k).name; S.filament[k] = b.dataset.id; drawFils(); applyLook(); if (matOf(k).name !== before) changed(); else { save(); drawSec(); drawPlan(); tableAndStats(); } }
 });
 $('#panel').addEventListener('input', (e) => { if (e.target.id === 'lightCol') { S.light = e.target.value; applyLook(); save(); } });
 $('#stage').addEventListener('change', (e) => { const t = e.target; if (t.id && t.id.startsWith('c_')) { const v = parseFloat(t.value); if (isFinite(v)) { S[t.id.slice(2)] = v; drawCurve(); changed(); } } });
 function sync() {
   document.querySelectorAll('[id^=n_],[id^=c_]').forEach((n) => { const k = n.id.slice(2); if (S[k] != null && typeof S[k] !== 'object') n.value = +(+S[k]).toFixed(3); });
-  $('#usbMode').value = S.usbMode; $('#win').value = S.win; $('#cup').checked = !!S.cup; $('#lightCol').value = S.light;
+  $('#usbMode').value = S.usbMode; $('#win').value = S.win; $('#cup').checked = !!S.cup; $('#cupHold').value = S.cupHold; $('#ringHold').value = S.ringHold; $('#tolAuto').checked = !!S.tolAuto; $('#lightCol').value = S.light;
   $('#found').innerHTML = S.found ? `Loaded <b>${esc(S.found.file)}</b>: ${S.found.list.map(esc).join(', ') || 'outline only'}.${S.found.miss.length ? ' Still assumed: ' + S.found.miss.map(esc).join(', ') + '.' : ''}` : 'The holder size, ESP32 position and USB-C position are assumed until the board file is loaded.';
   $('#boardText').textContent = 'Board · ' + (S.found ? S.found.file : 'v3 status note');
   $('#cvSuper').setAttribute('aria-pressed', S.domeMode !== 'curve'); $('#cvFree').setAttribute('aria-pressed', S.domeMode === 'curve');
@@ -102,7 +130,32 @@ async function loadPcb(f) {
 /* ---------------- worker ---------------- */
 let W = null, wid = 0, inflight = 0, queued = false, R = null, pend = 0;
 const wait = {}, busy = $('#busy');
-function plain() { const P = {}; Object.keys(DEFAULTS).forEach((k) => (P[k] = S[k])); return P; }
+function derived() {
+  const pr = S.print, P = {}, W = [];
+  const w = (key, part, label) => { const r = wallOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} line${r.n > 1 ? 's' : ''}`]); };
+  const l = (key, part, label) => { const r = layersOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} layers`]); };
+  w('domeWall', 'top', 'Dome wall'); l('diskT', 'top', 'Disk at the rim');
+  w('baseWall', 'base', 'Bowl wall'); l('floor', 'base', 'Floor'); l('diskT2', 'base', 'Base disk'); if (S.ringHold === 'trapped') w('collarW', 'base', 'Lock collar');
+  w('lockW', 'ring', 'Ring wall'); l('ledgeT', 'ring', 'Board ledge'); if (S.ringHold !== 'trapped') w('fingerT', 'ring', 'Snap fingers'); if (S.cupHold === 'spring') l('leafT', 'ring', 'Spring bridge');
+  if (S.cup) { w('cupWall', 'cup', 'Diffuser wall'); l('cupT', 'cup', 'Diffuser plate'); }
+  const T = [], r2 = (v) => +v.toFixed(2);
+  if (S.tolAuto) {
+    const carrier = S.ringHold === 'trapped' ? 'base' : 'ring';
+    P.lockC = r2(sig('top') + sig(carrier) + 0.05); P.boardCl = r2(0.15 + sig('ring') + 0.03); P.cupCl = r2(sig('cup') + sig('ring') + 0.05);
+    P.bayCl = r2(0.6 * (sig('cup') + sig('ring')) + 0.03); P.baseRingCl = r2(sig('ring') + sig('base') + 0.05); P.roofCl = r2(sig('top') + sig('ring'));
+    P.tolSpread = r2(sig('cup') + sig('ring'));
+  }
+  const v = (k) => (P[k] != null ? P[k] : S[k]);
+  T.push([S.ringHold === 'trapped' ? 'Top on the base collar (twist-lock)' : 'Top on the ring (twist-lock)', v('lockC')], ['Board in the ring', v('boardCl')], ['Ring in the base', v('baseRingCl')], ['Diffuser in the ring', v('cupCl')], ['Diffuser lugs in their groove', v('bayCl')]);
+  return { P, W, T };
+}
+function plain() {
+  const P = {}; Object.keys(DEFAULTS).forEach((k) => (P[k] = S[k]));
+  const d = derived(); Object.assign(P, d.P);
+  P.prt = {}; P.mat = {}; P.scale = {};
+  for (const k of ['top', 'ring', 'base', 'cup']) { const p = S.print[k], s2 = shrinkOf(k); P.prt[k] = { n: p.n, lw: p.lw, h: p.h }; P.mat[k] = matOf(k); P.scale[k] = [1 / (1 - s2 / 100), 1 / (1 - s2 / 200)]; }
+  return P;
+}
 function startWorker() {
   W = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   W.onmessage = (e) => {
@@ -257,12 +310,16 @@ function tableAndStats() {
   $('#stats').innerHTML = st.map(([k, v, bad]) => `<div><div class="k">${k}</div><div class="v${bad ? ' bad' : ''}">${v}</div></div>`).join('');
   $('#checks').innerHTML = R.checks.map((t) => `<div class="check warn"><span class="tag">Fix</span><span>${esc(t)}</span></div>`).join('') + R.warn.map((t) => `<div class="check warn"><span class="tag">Note</span><span>${esc(t)}</span></div>`).join('') + R.ok.map((t) => `<div class="check ok"><span class="tag">OK</span><span>${esc(t)}</span></div>`).join('');
   const fl = (k) => { const c = colour(S.filament[k]); return `Bambu ${esc(FAMILIES[c.f].name)} · ${esc(c.name)} <span class="mute">${c.code}</span>`; };
+  const d = derived();
+  $('#printTab').innerHTML = PARTS.filter(([k]) => k !== 'cup' || S.cup).map(([k, n]) => { const p = S.print[k], s2 = shrinkOf(k), walls = d.W.filter((x) => x[0] === k).map((x) => `${x[1]} ${x[3].toFixed(2)} mm (${x[4]}${Math.abs(x[3] - x[2]) > 0.01 ? `, asked ${x[2]}` : ''})`).join('<br>');
+    return `<tr><td>${n}</td><td>${fl(k)}</td><td>${p.n} · ${p.lw} · ${p.h} mm</td><td>${s2}% → ×${(1 / (1 - s2 / 100)).toFixed(4)} XY, ×${(1 / (1 - s2 / 200)).toFixed(4)} Z</td><td>${walls}</td></tr>`; }).join('');
+  $('#fitTab').innerHTML = d.T.map(([a, b]) => `<tr><td>${a}</td><td>${(+b).toFixed(2)} mm${S.tolAuto ? '' : ' (manual)'}</td></tr>`).join('');
   const rows = [
-    ['Top', fl('top'), `Dome (${S.domeWall} mm wall) blended into the disk. Prints rim down, no supports. Drop it over the ring's 3 lugs and turn ${S.twist}° until it clicks.`],
-    ['Centre ring', fl('ring'), 'Prints flat side down. The board drops onto its ledge with the arm through its gap; the diffuser twists into its bore; its fingers snap into the base.'],
+    ['Top', fl('top'), `Dome blended into the disk. Prints rim down on a ${S.print.top.n} mm nozzle, no supports, outer wall clean off the printer. Drop it over the ${S.ringHold === 'trapped' ? "base collar's" : "ring's"} 3 lugs and turn ${S.twist}° until it clicks.`],
+    ['Centre ring', fl('ring'), `Prints flat side down on a ${S.print.ring.n} mm nozzle. The board drops onto its ledge with the arm through its gap; the diffuser twists into its bore; ${S.ringHold === 'trapped' ? 'it sits in the base and the top pins it there' : 'its fingers snap into the base'}.`],
     ['Base', fl('base'), `Half-dome with a Ø${S.flat} flat spot. Prints upside down, joint face on the bed, no supports. Holds the arm in a pocket with a smooth bump under the ESP32.`],
-    S.cup ? ['PC diffuser', fl('cup'), `Prints plate down. Lower it into the ring with its lugs in the channels and turn ${S.bayTwist}° clockwise: the ramp pulls its foot ${S.clamp} mm down onto the board's edge and holds the board. No screws.`] : null,
-    ['Assembly', '', 'Board into the ring, diffuser twisted in (this locks the board), ring pressed into the base until it clicks, top on and twisted until it clicks over the touch window.'],
+    S.cup ? ['PC diffuser', fl('cup'), `Prints plate down on a ${S.print.cup.n} mm nozzle. Lower it into the ring with its lugs in the channels and turn ${S.bayTwist}° clockwise: ${S.cupHold === 'spring' ? 'the lugs ride up into the spring bridges, which press its foot onto the board' : 'the ramp pulls its foot down onto the board'}. No screws.`] : null,
+    ['Assembly', '', S.ringHold === 'trapped' ? 'Board into the ring, diffuser twisted in (this locks the board), ring and board set into the base, top on and twisted until it clicks over the touch window: the top holds the ring down.' : 'Board into the ring, diffuser twisted in (this locks the board), ring pressed into the base until it clicks, top on and twisted until it clicks over the touch window.'],
   ].filter(Boolean);
   $('#ptab').innerHTML = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
 }
@@ -282,7 +339,9 @@ function zip(files) {
 function readme() {
   const fl = (k) => { const c = colour(S.filament[k]); return `Bambu ${FAMILIES[c.f].name} ${c.name} (${c.code})`; };
   return [`DOMELAB lamp shell — ${new Date().toLocaleDateString('en-GB')}`, '', `domelab-top.stl            ${fl('top')}. Rim down, no supports.`, `domelab-centre-ring.stl    ${fl('ring')}. Flat side down.`, `domelab-base.stl           ${fl('base')}. Already upside down: joint face on the bed.`, S.cup ? `domelab-diffuser-pc.stl    ${fl('cup')}. Plate down.` : '', '',
-    'Assembly: board into the ring (arm through the gap) → diffuser in, turn clockwise until it stops (clamps the board) → ring into the base until the fingers click → top on, turn clockwise until it clicks.', '',
+    'Assembly: board into the ring (arm through the gap) → diffuser in, turn clockwise until it stops (clamps the board) → ring into the base → top on, turn clockwise until it clicks.', '',
+    'Print plan (STLs are already scaled for shrink; do not add shrink compensation in the slicer):', ...['top', 'ring', 'base', 'cup'].map((k) => { const p = S.print[k], s2 = shrinkOf(k); return `  ${k.padEnd(5)} nozzle ${p.n}, line ${p.lw}, layer ${p.h}, shrink ${s2}% (scale ×${(1 / (1 - s2 / 100)).toFixed(4)} XY, ×${(1 / (1 - s2 / 200)).toFixed(4)} Z)`; }),
+    '  Walls: ' + derived().W.map((x) => `${x[1]} ${x[3].toFixed(2)} (${x[4]})`).join('; '), '  Top: variable layer height (smooth) for the crown; outer wall first; seam on the back.', '',
     ...(R ? R.checks.map((t) => 'FIX  ' + t).concat(R.warn.map((t) => 'NOTE ' + t)) : [])].filter((l) => l !== null).join('\n');
 }
 $('#bZip').onclick = async () => {

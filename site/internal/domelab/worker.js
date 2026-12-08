@@ -37,11 +37,11 @@ onmessage = async (e) => {
         topCurve: o.topCurve, usbPt: o.usbPt, keepout: o.keepout, lock: o.lock, lug: o.lug, bay: o.bay, cupZ: o.cupZ, tm: o.tm }, tr);
     } else if (type === 'stl') {
       const o = G.build(P, 'export'), S = o.solids, files = [], bb = (m) => m.boundingBox();
-      const t = bb(S.top), b = bb(S.base), r = bb(S.ring);
-      files.push({ name: 'domelab-top.stl', data: stl(S.top, 'DOMELAB top: dome and disk. Rim down.', (p) => [p[0], p[1], p[2] - t.min[2]]) });
-      files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Tab side down.', (p) => [p[0], p[1], p[2] - r.min[2]]) });
-      files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed.', (p) => [p[0], -p[1], b.max[2] - p[2]]) });
-      if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down.', (p) => [p[0], -p[1], c.max[2] - p[2]]) }); }
+      const t = bb(S.top), b = bb(S.base), r = bb(S.ring), sc = P.scale || {}, F = (k, f) => { const [a, z] = sc[k] || [1, 1]; return (p) => { const q = f(p); return [q[0] * a, q[1] * a, q[2] * z]; }; };
+      files.push({ name: 'domelab-top.stl', data: stl(S.top, 'DOMELAB top: dome and disk. Rim down. Shrink-scaled.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
+      files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Flat side down. Shrink-scaled.', F('ring', (p) => [p[0], p[1], p[2] - r.min[2]])) });
+      files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed. Shrink-scaled.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) });
+      if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down. Shrink-scaled.', F('cup', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       postMessage({ id, type: 'stl', files }, files.map((f) => f.data.buffer));
     }
   } catch (err) { postMessage({ id, type: 'error', msg: String((err && err.message) || err), stack: String(err && err.stack || '') }); }

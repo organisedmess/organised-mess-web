@@ -31,3 +31,18 @@ Standoffs and diffuser peg holes are not used.
 The STL zip carries the settings and a README with the chosen filaments.
 
 **Needs WebAssembly** (see GRIDLAB's note on Content-Security-Policy).
+
+## Printing, shrink and fits
+
+- Each part has its own nozzle, line width, layer height and shrink (Print section). Defaults: top, base and PC diffuser on a
+  0.8 mm nozzle (1.0 / 0.82 / 1.0 mm lines, 0.24 mm layers); the centre ring on a 0.4 mm nozzle (0.42 mm lines, 0.16 mm layers).
+- Walls snap to whole lines (`lw + (n−1)(lw − h(1−π/4))`) and thicknesses to whole layers; the print plan shows asked → printed.
+- Dome: support-free rim-down when each layer overlaps the one below by at least half, which holds at any slope while the
+  layer height is under half the wall (overlap = 1 − h/t). The crown's flat middle is reported; use variable layer height there.
+- Shrink: typical XY values per family (ABS 0.6 %, ABS-GF 0.35 %, PETG 0.3 %, PETG-CF 0.2 %, PC 0.5 %), Z half that. STLs are
+  scaled by 1/(1 − s) in XY and 1/(1 − s/2) in Z, so leave the slicer's shrink compensation off. Overwrite per part after a test print.
+- Clearances (auto): each part's radial accuracy σ = 0.04 + 0.12·nozzle + 0.3·shrink·r; a fit gets σa + σb + 0.05 mm per side.
+- Ring hold: **snap** (fingers, bead past the clearance; strain 1.5·t·y/L² checked against the ring material) or **trapped**
+  (no flexing: the top twist-locks onto a collar on the base and pins the ring).
+- Diffuser clamp: **spring** (the bayonet roof over each locked lug is a thin bridge that flexes; strain 16·t·δ/L²) or **ramp**
+  (rigid; needs the squeeze to survive the tolerance spread).

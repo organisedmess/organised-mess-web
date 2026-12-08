@@ -62,6 +62,9 @@
 
     <div class="stats" id="stats"></div>
     <div class="checks" id="checks"></div>
+    <div class="win parts"><div class="titlebar"><b>Print plan</b><span>Nozzles, layers and walls as they will print; the STLs are already scaled for shrink.</span></div>
+      <table class="dimtab"><thead><tr><th>Part</th><th>Filament</th><th>Nozzle · line · layer</th><th>Shrink → STL scale</th><th>Walls as printed</th></tr></thead><tbody id="printTab"></tbody></table>
+      <table class="dimtab"><thead><tr><th>Fit</th><th>Clearance (each side)</th></tr></thead><tbody id="fitTab"></tbody></table></div>
     <div class="actions"><button class="btn" id="bZip" type="button">Download STLs (.zip)</button><button class="btn ghost" id="bJson" type="button">Copy settings</button><button class="btn ghost" id="bLoad" type="button">Load settings</button><span class="hover" id="msg"></span></div>
     <div class="win parts"><div class="titlebar"><b>Parts and assembly</b></div><table class="dimtab"><thead><tr><th>Part</th><th>Filament</th><th>How it prints and fits</th></tr></thead><tbody id="ptab"></tbody></table></div>
   </section>
