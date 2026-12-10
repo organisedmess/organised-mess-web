@@ -26,7 +26,7 @@ export const DEFAULTS = {
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
-  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, edgeT: 1.2, edgeRun: 8,
+  diskR: 145, diskT: 1.8, bed: 320, diskT2: 3.0, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, portRound: 3, edgeT: null, edgeRun: 12,
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
@@ -221,7 +221,7 @@ export function make(M) {
     // ---------- top: dome blended into a thin disk ----------
     // the rim's edge, like a steel plate's rolled rim: the top and base meet in one round bead (radius rho) at the joint,
     // and the base's underside curves up into it over the last few mm instead of ending in a square block
-    const tb = P.diskT, eT = Math.min(P.edgeT, P.diskT2 - 0.5), rho = (tb + eT) / 2, bz = J + (tb - eT) / 2, bx = Rd - rho, aJ = Math.asin(Math.max(-1, Math.min(1, (J - bz) / rho))) / D2R;
+    const tb = P.diskT, eT = Math.min(P.edgeT == null ? tb : P.edgeT, P.diskT2 - 0.3), rho = (tb + eT) / 2, bz = J + (tb - eT) / 2, bx = Rd - rho, aJ = Math.asin(Math.max(-1, Math.min(1, (J - bz) / rho))) / D2R;
     const rJ = bx + rho * Math.cos(aJ * D2R);
     const tc = (() => { const t0 = topCurve(P, J), cut = bx - 0.3; return [...arc(bx, bz, rho, aJ, 90, 16), ...t0.filter((p) => p[0] < cut)]; })(); out.topCurve = tc; out.apex = tc[tc.length - 1][1];
     const topCS = revCS([[rJ, J], ...tc]);
@@ -278,18 +278,23 @@ export function make(M) {
         // enough to keep a wall round the sub-board cavity and the port slot), smooth-unioned with the bowl as the old designer
         // blends the bowl into the disk: the sides fall away in gentle slopes and the back bridges into the bowl. The nose is a
         // short ellipsoid that ends just past the socket, so the port opens only round the plug. Meshed from the distance field.
-        const xF = SB.x1 + SB.cl + SB.front, x0 = SB.push[0] - P.baseWall - 2, kb = P.podBlend, xb = 20, xn = SB.x1 + SB.cl, ns = P.podNose, zc = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
+        const xF = SB.x1 + SB.cl + SB.front, x0 = SB.push[0] - P.baseWall - 2, kb = P.podBlend, xb = 20, xn = SB.x1 + SB.cl + 1.6, ns = P.podNose, zc = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
         const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0)) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
         const keelD = (x, y, z) => { const dx = x > xn ? (x - xn) * ns : x < xb ? xb - x : 0; return Math.hypot(dx, y, z - zc) - Rk; };
         const ylim = Rk + kb * 1.6 + 4, zLo = zb - 1, zHi = zDisk + 1.5; // down to the bowl's floor, so the blend into the bowl is never clipped
         const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
-        const F = ([x, y, z]) => -smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kAt(x));
+        // the port: a rounded tunnel a little bigger than the 12.8 x 7.0 slot, cut out of the field with a smooth difference so
+        // its mouth flares into the nose (radius portRound) instead of leaving a step
+        const tc0 = (sb.slot0 + sb.slot1) / 2, thy = SB.slotW / 2 + 0.3, thz = SB.slotH / 2 + 0.3, tr = 1.2, tx0 = SB.x1 + SB.cl;
+        const tunD = (x, y, z) => { const qx = tx0 - x, qy = Math.abs(y) - (thy - tr), qz = Math.abs(z - tc0) - (thz - tr); const m = Math.max(qy, qz); return Math.max(qx, Math.hypot(Math.max(qy, 0), Math.max(qz, 0)) + Math.min(m, 0) - tr); };
+        const smax = (a, b, kk) => -smin(-a, -b, kk);
+        const F = ([x, y, z]) => -smax(smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kAt(x)), -tunD(x, y, z), Math.max(1e-3, P.portRound * Math.min(1, Math.max(0, (x - tx0 - 0.8) / 3))));
         const chin = k(MF.levelSet(([x, y, z]) => F([x, y, z]) - 0.2, { min: [xb + 2, -ylim, zLo], max: [Math.min(Rd - 2, xn + Rk / ns + kb / ns + 4), ylim, zHi] }, hq ? 0.4 : 0.75));
         // how far the slot must run before it reaches open air under the rim
         let xEnd = xF; for (let x = xF; x < Rd; x += 0.5) { const inside = [0, SB.slotW / 2, -SB.slotW / 2].some((y) => [sb.slot0, (sb.slot0 + sb.slot1) / 2, sb.slot1 - 0.05].some((z) => F([x, y, z]) > 0)); if (!inside) break; xEnd = x; }
         out.slotEnd = xEnd + 0.8;
         // thinnest wall round the cavity and slot (the field is close to a distance near the keel's surface)
-        let wall = 1e9; for (let x = SB.push[0]; x <= xn + 1.5; x += 1) for (const sy of [-1, 1]) { const pts = x <= xn ? [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2]] : [[SB.slotW / 2, sb.slot0], [sb.yw, sb.bot]]; pts.forEach(([y, z]) => (wall = Math.min(wall, F([x, sy * y, z])))); }
+        let wall = 1e9; for (let x = SB.push[0]; x <= SB.x1 - 1; x += 1) for (const sy of [-1, 1]) { const pts = x < tx0 - P.portRound ? [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2], [0, sb.floor]] : [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2]]; pts.forEach(([y, z]) => { const f = F([x, sy * y, z]); if (f < wall) { wall = f; out.num.keelWallAt = [x, sy * y, z]; } }); }
         out.num.keelWall = wall;
         bumps.push(chin); out.chin = { z: zc0, depth: zDisk - zc0, x0, xF, hw };
       } else {
@@ -499,6 +504,10 @@ export function make(M) {
       if (ov < 0.5) bad.push(`With ${h} mm layers on a ${t} mm dome wall, each layer sits only ${pc(ov)} on the one below where the dome flattens: use layers of ${(t / 2).toFixed(2)} mm or less.`);
       else ok.push(`Dome on the ${nz('top')} mm nozzle: ${t} mm wall, ${h} mm layers. Every layer sits at least ${(ov * 100).toFixed(0)}% on the one below at any slope, so it prints rim-down with no supports. The outside is a single clean wall${crown > 1 ? `; only the middle Ø${crown.toFixed(0)} mm of the crown is flat enough to show layer steps over 2 mm wide. Variable layer height in Bambu Studio smooths that` : ', with no visible steps'}.`); }
 
+    { // smoothness on the 0.8 nozzle: visible edges rounded at least two lines wide; shallow slopes step h / tan(slope) per layer
+      const lwB = lwP('base'), hB = lh('base'), rads = [['rim bead', rho], ['bowl blend', P.blend2]].concat(SB ? [['port mouth', P.portRound], ['keel nose', P.podNoseBlend], ['keel flanks', P.podBlend]] : []);
+      const [mn, mr] = rads.reduce((a, b) => (b[1] < a[1] ? b : a)), st = (h) => (h / Math.tan(20 * D2R)).toFixed(2);
+      (mr >= 2 * lwB ? ok : X).push(`Smooth on the ${nz('base')} mm nozzle: the smallest visible rounding is the ${mn} at R${(+mr).toFixed(1)}, ${mr >= 2 * lwB ? 'at least' : 'under'} two ${lwB} mm lines. Slopes flatter than 20° (the keel's flanks, the rim's eased edge, the dome's crown) step ${st(hB)} mm per ${hB} mm layer; variable layer height down to 0.08 mm there cuts that to ${st(0.08)} mm.`); }
     const zPad0 = (() => { const rp = (P.touchX0 + tip) / 2; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
     out.num.usbReach = SB ? 0 : reach;
     if (SB) {
