@@ -338,7 +338,7 @@ export function make(M) {
       }
       const cut = [];
       if (SB) {
-        const cx1 = SB.x1 + SB.cl, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
+        const cx1 = SB.x1 + 0.02 + SB.bezT + 0.05, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
         // pocket for the port bezel: a plate a lip bigger than the frame, between the socket's face and the frame
         const bez = { x0: SB.x1 + 0.02, hy: SB.plugW / 2 + 0.35 + SB.bezLip, hz: SB.plugH / 2 + 0.35 + SB.bezLip };
         const bezPocket = rrx(SB.x1 - 0.01, SB.x1 + 0.02 + SB.bezT + 0.05, bez.hy, bez.hz, 1.2 + SB.bezLip, sb.mouth);
@@ -431,7 +431,10 @@ export function make(M) {
       // port bezel: a thin plate at the socket's face with a USB-C-shaped (stadium) opening, so only the socket shows
       if (out.bez) { const b2 = out.bez, sw = SB.bezW / 2, sh = SB.bezH / 2;
         const opening = k(k(k(off(off(k(CS.square([2 * sh, 2 * sw], true)), -sh + 0.01), sh - 0.01).extrude(SB.bezT + 2)).rotate(0, 90, 0)).translate(b2.x0 - 1, 0, sb.mouth));
-        bezel = k(MF.difference(rrx(b2.x0, b2.x0 + SB.bezT, b2.hy - 0.12, b2.hz - 0.12, 1.1 + SB.bezLip, sb.mouth), opening)); }
+        const lower = rrx(b2.x0, b2.x0 + SB.bezT, b2.hy - 0.12, b2.hz - 0.12, 1.1 + SB.bezLip, sb.mouth), upper = box(SB.bezT, 2 * (sb.yw - 0.15), zb0 - SB.clipCl - (sb.floor + 0.5), b2.x0 + SB.bezT / 2, 0, sb.floor + 0.5);
+        // one small part: the clip on the sub-board's top face and the bezel in front of it, joined over the sub-board's front edge
+        clip = U([clip, box(b2.x0 + 0.01 - SB.clipX[1], 2 * (SB.w / 2), SB.clipT, (b2.x0 + 0.01 + SB.clipX[1]) / 2, 0, zb0 - SB.clipCl - SB.clipT),
+          ...[-1, 1].map((s2) => box(b2.x0 + 0.01 - SB.clipX[1], SB.w / 2 - SB.clipY, zb0 - SB.clipCl - sb.top, (b2.x0 + 0.01 + SB.clipX[1]) / 2, s2 * (SB.w / 2 + SB.clipY) / 2, sb.top)), k(MF.difference(U([lower, upper]), opening))]); }
     } else usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
     const pcb = ext(B, zb0, 0);
     const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
@@ -529,7 +532,7 @@ export function make(M) {
       else ok.push(`USB-C: the socket's on the sub-board in a small pod under the arm (${(out.chin.xF - out.chin.x0).toFixed(0)} mm long, ${out.chin.depth.toFixed(1)} mm below the rim), mouth facing out along the arm. Only a ${SB.slotW} × ${SB.slotH} mm slot in the pod's end shows it; the rest of the rim's underside is flat, and a plug (overmould up to ${SB.plugW} × ${SB.plugH}) slides in under the rim, ${deep.toFixed(1)} mm in from its edge, with ${(zDisk - (sb.mouth + SB.plugH / 2)).toFixed(1)} mm to spare above it.`);
       const vc = clip ? iv(clip, U([base, pcb, usb, mod])) : 0, gc = clip ? clip.minGap(pcb, 1) : 0;
       if (vc > 0.05) bad.push(`The sub-board clip hits the board, the sub-board or the base (${vc.toFixed(1)} mm³).`);
-      else ok.push(`Sub-board held with no screws: it sits on two ledges under its long edges (|y| ${SB.sup} to ${(SB.w / 2).toFixed(1)}, clear of the socket), stops behind its back end take the plug going in (clear of the FPC fold), and the corners beside the port slot take it coming out. A small clip on its top face, ${(SB.top - SB.clipCl).toFixed(1)} mm tall, sits ${gc.toFixed(2)} mm under the arm, so the arm keeps it down. Print the clip with the ring.`);
+      else ok.push(`Sub-board held with no screws: it sits on two ledges under its long edges (|y| ${SB.sup} to ${(SB.w / 2).toFixed(1)}, clear of the socket), stops behind its back end take the plug going in (clear of the FPC fold), and the corners beside the port slot take it coming out. A small USB-C clip sits on its top face ${gc.toFixed(2)} mm under the arm, so the arm keeps it down, and its front is the port bezel: a 0.48 mm plate with a USB-C-shaped opening, so only the socket shows. One part; print it with the ring.`);
       const fold = box(SB.fold[1] - SB.fold[0], 2 * SB.fold[2], zb0 - sb.top, (SB.fold[0] + SB.fold[1]) / 2, 0, sb.top), vf = iv(fold, U([base, clip]));
       if (vf > 0.05) bad.push(`The FPC fold space (x ${SB.fold[0]} to ${SB.fold[1]}) has plastic in it (${vf.toFixed(1)} mm³).`);
     } else if (reach >= 15) bad.push(P.usbMode === 'arm' ? `The USB-C on the arm's edge (x = ${P.usbX}) faces sideways into the rim and ends up ${reach.toFixed(0)} mm inside it, so no plug can reach it. With the arm hidden in the rim, only the arm tip reaches the rim edge.` : `The USB-C on the board's circle edge (${P.usbA}°) ends up ${reach.toFixed(0)} mm inside the rim, so no plug can reach it.`);
@@ -565,7 +568,7 @@ export function make(M) {
         const gS = vs * rho / 1000, gI = vi * (fill ?? P.infill) * rho / 1000;
         add(name, gS + gI, [0, 1, 2].map((i) => (gS * ca[i] + gI * cv[i]) / Math.max(1e-9, gS + gI))); };
       printed('Top', top, 'top'); printed('Base', base, 'base'); printed('Centre ring', ringP, 'ring', 1); if (cup) printed('PC diffuser', cup, 'cup', 1);
-      if (clip) printed('Sub-board clip', clip, 'ring', 1); if (bezel) printed('Port bezel', bezel, 'ring', 1); if (post) printed('Touch post', post, 'top', 1);
+      if (clip) printed('USB-C clip', clip, 'ring', 1); if (bezel) printed('Port bezel', bezel, 'ring', 1); if (post) printed('Touch post', post, 'top', 1);
       // the board and what's on it (typical masses; weigh the real parts to refine)
       const bA = area(B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a))), bc2 = (() => { let sx = 0, sy = 0, sa = 0; const pl = B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a)); for (let i = 0; i < pl.length; i++) { const p0 = pl[i], p1 = pl[(i + 1) % pl.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; sa += cr; sx += (p0[0] + p1[0]) * cr; sy += (p0[1] + p1[1]) * cr; } return [sx / (3 * sa), sy / (3 * sa)]; })();
       add('Board (FR-4, 1.6 mm)', Math.abs(bA) * P.pcbT * 1.85 / 1000, [bc2[0], bc2[1], zb0 / 2]);
