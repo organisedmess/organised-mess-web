@@ -616,7 +616,7 @@ export function make(M) {
   }
   function plan(m) { return m ? k(m.project()).toPolygons() : []; }
   function meshOf(m) { const g = m.getMesh(); return { pos: g.vertProperties, idx: g.triVerts, np: g.numProp }; }
-  return { build, section, plan, meshOf, free, leds, clean, box };
+  return { build, section, plan, meshOf, free, leds, clean, box, tube: (r0, r1, z0, z1) => ring(r0, r1, z0, z1), wedge: (a0, a1, r1, z0, z1) => sector(a0 * D2R, a1 * D2R, 0, r1, z0, z1) };
 }
 export function area(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
 
