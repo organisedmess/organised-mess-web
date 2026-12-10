@@ -195,7 +195,17 @@ try {
   const loop = (now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; expl += (explT - expl) * Math.min(1, dt * 6); if (Math.abs(explT - expl) > 1e-3) placeParts(); ctr.update(); ren.render(scene, cam); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 } catch (e) { ren = null; viewer.insertAdjacentHTML('beforeend', '<p class="empty" style="position:absolute;inset:0;display:grid;place-items:center">The 3D view needs WebGL. The drawings, checks and downloads still work.</p>'); }
-const geo = (m) => { const p = m.pos, np = m.np || 3, I = m.idx, o = new Float32Array(I.length * 3); for (let i = 0; i < I.length; i++) { const v = I[i] * np; o[3 * i] = p[v]; o[3 * i + 1] = p[v + 2]; o[3 * i + 2] = -p[v + 1]; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.computeVertexNormals(); return g; };
+// smooth normals across gentle curves, sharp across creases (> 35 deg), from the indexed mesh
+const geo = (m) => { const p = m.pos, np = m.np || 3, I = m.idx, nF = I.length / 3, fn = new Float32Array(I.length), vf = new Map();
+  for (let f = 0; f < nF; f++) { const a = I[3 * f] * np, b = I[3 * f + 1] * np, c = I[3 * f + 2] * np, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; fn[3 * f] = nx / l; fn[3 * f + 1] = ny / l; fn[3 * f + 2] = nz / l;
+    for (let k = 0; k < 3; k++) { const key = p[I[3 * f + k] * np].toFixed(4) + ',' + p[I[3 * f + k] * np + 1].toFixed(4) + ',' + p[I[3 * f + k] * np + 2].toFixed(4); let L = vf.get(key); if (!L) vf.set(key, (L = [])); L.push(f); } }
+  const o = new Float32Array(I.length * 3), nrm = new Float32Array(I.length * 3), cs = Math.cos(35 * D2R);
+  for (let f = 0; f < nF; f++) for (let k = 0; k < 3; k++) { const v = I[3 * f + k] * np, t = 3 * (3 * f + k); o[t] = p[v]; o[t + 1] = p[v + 2]; o[t + 2] = -p[v + 1];
+    const key = p[v].toFixed(4) + ',' + p[v + 1].toFixed(4) + ',' + p[v + 2].toFixed(4); let sx = 0, sy = 0, sz = 0;
+    for (const g of vf.get(key)) if (fn[3 * g] * fn[3 * f] + fn[3 * g + 1] * fn[3 * f + 1] + fn[3 * g + 2] * fn[3 * f + 2] >= cs) { sx += fn[3 * g]; sy += fn[3 * g + 1]; sz += fn[3 * g + 2]; }
+    const l = Math.hypot(sx, sy, sz) || 1; nrm[t] = sx / l; nrm[t + 1] = sz / l; nrm[t + 2] = -sy / l; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); return g; };
 const clear = (g) => { while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); } };
 function applyLook() {
   if (!ren) return;
@@ -226,6 +236,7 @@ function show3() {
 }
 function frame(kind) {
   if (!ren || !R) return; const n = R.num.size, span = Math.max(n[0], n[1], n[2]) * 1.05, cy = (R.apex - R.depth) / 2;
+  if (kind === 'port' && S.usbMode === 'sub') { const x = S.sub.x1, z = -S.pcbT - S.sub.mouth; ctr.target.set(x, z, 0); cam.position.set(x + 75, z - 14, 0.001); ctr.update(); document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === kind)); return; }
   ctr.target.set(0, cy, 0); const d = span / (2 * Math.tan(15 * D2R));
   const v = kind === 'top' ? [0.0001, 1, 0] : kind === 'side' ? [0, 0.05, 1] : kind === 'below' ? [0.75, -0.55, 0.4] : [0.55, 0.5, 0.85], l = Math.hypot(...v);
   cam.position.set(v[0] / l * d, cy + v[1] / l * d, v[2] / l * d); ctr.update();

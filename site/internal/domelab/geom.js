@@ -285,7 +285,7 @@ export function make(M) {
         const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
         // the port: a rounded tunnel a little bigger than the 12.8 x 7.0 slot, cut out of the field with a smooth difference so
         // its mouth flares into the nose (radius portRound) instead of leaving a step
-        const tc0 = (sb.slot0 + sb.slot1) / 2, thy = SB.slotW / 2 + 0.3, thz = SB.slotH / 2 + 0.3, tr = 1.2, tx0 = SB.x1 + SB.cl;
+        const tc0 = sb.mouth, thy = SB.plugW / 2 + 0.35, thz = SB.plugH / 2 + 0.35, tr = 1.0, tx0 = SB.x1; // one clean rounded frame round the plug, from the socket's face out
         const tunD = (x, y, z) => { const qx = tx0 - x, qy = Math.abs(y) - (thy - tr), qz = Math.abs(z - tc0) - (thz - tr); const m = Math.max(qy, qz); return Math.max(qx, Math.hypot(Math.max(qy, 0), Math.max(qz, 0)) + Math.min(m, 0) - tr); };
         const smax = (a, b, kk) => -smin(-a, -b, kk);
         const F = ([x, y, z]) => -smax(smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kAt(x)), -tunD(x, y, z), Math.max(1e-3, P.portRound * Math.min(1, Math.max(0, (x - tx0 - 0.8) / 3))));
@@ -334,12 +334,11 @@ export function make(M) {
       const cut = [];
       if (SB) {
         const cx1 = SB.x1 + SB.cl, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
-        const xS = Math.max(SB.x1 + SB.cl + SB.front + 1, out.slotEnd || 0), slot = box(xS - (SB.x1 - 1), SB.slotW, SB.slotH, (xS + SB.x1 - 1) / 2, 0, sb.slot0);
-        base = k(MF.difference([base, cav, slot]));
+        base = k(MF.difference([base, cav])); // the port itself is the rounded tunnel in the keel's field
         // supports under the sub-board's long edges, and push stops behind its −x end (clear of the FPC fold)
         const keepIn = [];
         [-1, 1].forEach((s2) => {
-          keepIn.push(box(SB.x1 - 0.2 - (SB.x0 - SB.cl), sb.yw - SB.sup + 0.01, sb.bot - sb.floor + 0.01, (SB.x0 - SB.cl + SB.x1 - 0.2) / 2, s2 * (SB.sup + sb.yw) / 2, sb.floor - 0.01));
+          keepIn.push(box(SB.x1 - (SB.x0 - SB.cl), sb.yw - SB.sup + 0.01, sb.bot - sb.floor + 0.01, (SB.x0 - SB.cl + SB.x1) / 2, s2 * (SB.sup + sb.yw) / 2, sb.floor - 0.01));
           keepIn.push(box(SB.x0 - SB.cl - SB.push[0] + 0.01, sb.yw - SB.push[1] + 0.01, sb.top - sb.floor + 0.01, (SB.push[0] + SB.x0 - SB.cl) / 2, s2 * (SB.push[1] + sb.yw) / 2, sb.floor - 0.01));
         });
         base = U([base, ...keepIn]);
