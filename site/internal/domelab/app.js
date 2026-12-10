@@ -22,12 +22,12 @@ const shrinkOf = (k) => (S.print[k].shrink != null && S.print[k].shrink !== '' ?
 const wallOf = (t, p) => { const sp = p.lw - p.h * (1 - Math.PI / 4), n = Math.max(1, Math.round(1 + (t - p.lw) / sp)); return { n, t: +(p.lw + (n - 1) * sp).toFixed(3) }; };
 const layersOf = (t, p) => { const n = Math.max(1, Math.round(t / p.h)); return { n, t: +(n * p.h).toFixed(3) }; };
 const sig = (k) => 0.04 + 0.12 * S.print[k].n + 0.3 * shrinkOf(k) / 100 * 52; // radial accuracy, mm, after shrink compensation
-const KEY = 'domelab.v7';
+const KEY = 'domelab.v8';
 let S;
 try {
   let st = JSON.parse(localStorage.getItem(KEY) || 'null');
   // from v3/v4: keep the dome curve, colours and print settings; take the v8 board, the bigger lamp and the sealed top
-  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v6') || localStorage.getItem('domelab.v5') || localStorage.getItem('domelab.v4') || localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR']).forEach((k) => delete st[k]); }
+  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v7') || localStorage.getItem('domelab.v6') || localStorage.getItem('domelab.v5') || localStorage.getItem('domelab.v4') || localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR', 'flat', 'diskT2', 'ballastFill']).forEach((k) => delete st[k]); }
   S = Object.assign(clone(DEFAULTS), clone(PAGE), st);
 } catch (e) { S = Object.assign(clone(DEFAULTS), clone(PAGE)); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
