@@ -26,7 +26,7 @@ export const DEFAULTS = {
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
-  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, edgeT: 1.2, edgeRun: 8,
+  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, edgeT: 1.2, edgeRun: 8,
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
@@ -272,21 +272,25 @@ export function make(M) {
       // bumps under the ESP32 module and the USB-C where the disk is too thin for them
       const bumps = [], needM = zb0 - P.modH - 0.4 - P.baseWall;
       const lensFor = (cx, cy, rot, hl, hw, need) => { if (need >= zDisk - 0.05) return null; const a = hl + P.bumpGrow, b = hw + P.bumpGrow, f = Math.sqrt(Math.max(0.05, 1 - (hl / a) ** 2 - (hw / b) ** 2)), h = (zDisk - need) / f + 0.2; return { m: lens(cx, cy, rot, a, b, h, zDisk + 0.01), h }; };
-      const bm = lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, Math.min(needM, zb0 - P.modH - 1 - P.baseWall)); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; }
+      const bm = SB ? null : lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, Math.min(needM, zb0 - P.modH - 1 - P.baseWall)); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; } // with the keel, the keel carries the module's pocket
       if (SB) {
-        // a keel under the arm for the sub-board, moulded into the base: a rounded box smooth-unioned with the bowl (as the old
-        // designer blends the bowl into the disk), so its sides fall away in gentle slopes and its back bridges into the bowl.
-        // Its nose is moulded too; the port slot runs through it to the open air. Meshed from the distance field.
-        const zc0 = Math.min(sb.slot0, sb.floor) - P.baseWall, hw = sb.yw + P.baseWall + 1.2, x0 = SB.push[0] - P.baseWall - 2, xF = SB.x1 + SB.cl + SB.front;
-        const kb = P.podBlend, rr = Math.min(4, hw - 1), xb = 20, xe = xF, zt = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
-        const cx = (xb + xe) / 2, cz = (zc0 + zt) / 2, hx = (xe - xb) / 2 - rr, hy = hw - rr, hz = (zt - zc0) / 2 - rr;
-        const keelD = (x, y, z) => { const qx = Math.abs(x - cx) - hx, qy = Math.abs(y) - hy, qz = Math.abs(z - cz) - hz; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
-        const ylim = hw + kb * 1.6 + 4, zLo = zc0 - 1, zHi = zDisk + 1.5;
-        const F = ([x, y, z]) => -smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kb);
-        const chin = k(MF.levelSet(F, { min: [xb + 2, -ylim, zLo], max: [Math.min(Rd - 2, xF + kb + 4), ylim, zHi] }, hq ? 0.45 : 0.9));
+        // a keel under the arm for the sub-board, moulded into the base. Its section is round (a cylinder along the arm just big
+        // enough to keep a wall round the sub-board cavity and the port slot), smooth-unioned with the bowl as the old designer
+        // blends the bowl into the disk: the sides fall away in gentle slopes and the back bridges into the bowl. The nose is a
+        // short ellipsoid that ends just past the socket, so the port opens only round the plug. Meshed from the distance field.
+        const xF = SB.x1 + SB.cl + SB.front, x0 = SB.push[0] - P.baseWall - 2, kb = P.podBlend, xb = 20, xn = SB.x1 + SB.cl, ns = P.podNose, zc = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
+        const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0)) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
+        const keelD = (x, y, z) => { const dx = x > xn ? (x - xn) * ns : x < xb ? xb - x : 0; return Math.hypot(dx, y, z - zc) - Rk; };
+        const ylim = Rk + kb * 1.6 + 4, zLo = zb - 1, zHi = zDisk + 1.5; // down to the bowl's floor, so the blend into the bowl is never clipped
+        const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
+        const F = ([x, y, z]) => -smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kAt(x));
+        const chin = k(MF.levelSet(([x, y, z]) => F([x, y, z]) - 0.2, { min: [xb + 2, -ylim, zLo], max: [Math.min(Rd - 2, xn + Rk / ns + kb / ns + 4), ylim, zHi] }, hq ? 0.4 : 0.75));
         // how far the slot must run before it reaches open air under the rim
         let xEnd = xF; for (let x = xF; x < Rd; x += 0.5) { const inside = [0, SB.slotW / 2, -SB.slotW / 2].some((y) => [sb.slot0, (sb.slot0 + sb.slot1) / 2, sb.slot1 - 0.05].some((z) => F([x, y, z]) > 0)); if (!inside) break; xEnd = x; }
         out.slotEnd = xEnd + 0.8;
+        // thinnest wall round the cavity and slot (the field is close to a distance near the keel's surface)
+        let wall = 1e9; for (let x = SB.push[0]; x <= xn + 1.5; x += 1) for (const sy of [-1, 1]) { const pts = x <= xn ? [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2]] : [[SB.slotW / 2, sb.slot0], [sb.yw, sb.bot]]; pts.forEach(([y, z]) => (wall = Math.min(wall, F([x, sy * y, z])))); }
+        out.num.keelWall = wall;
         bumps.push(chin); out.chin = { z: zc0, depth: zDisk - zc0, x0, xF, hw };
       } else {
         const uc = [um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2];
@@ -499,6 +503,7 @@ export function make(M) {
     out.num.usbReach = SB ? 0 : reach;
     if (SB) {
       const plug = box(Rd + 10 - SB.x1, SB.plugW, SB.plugH, (Rd + 10 + SB.x1) / 2 + 0.02, 0, sb.mouth - SB.plugH / 2), vpl = iv(plug, base), deep = Rd - SB.x1;
+      if (out.num.keelWall < 1) X.push(`The keel's wall round the sub-board cavity is down to ${out.num.keelWall.toFixed(1)} mm in places; raise the base wall.`);
       if (vpl > 0.05) bad.push(`A USB-C plug can't seat: its overmould (${SB.plugW} × ${SB.plugH} mm) hits the base on the way in (${vpl.toFixed(1)} mm³).`);
       else ok.push(`USB-C: the socket's on the sub-board in a small pod under the arm (${(out.chin.xF - out.chin.x0).toFixed(0)} mm long, ${out.chin.depth.toFixed(1)} mm below the rim), mouth facing out along the arm. Only a ${SB.slotW} × ${SB.slotH} mm slot in the pod's end shows it; the rest of the rim's underside is flat, and a plug (overmould up to ${SB.plugW} × ${SB.plugH}) slides in under the rim, ${deep.toFixed(1)} mm in from its edge, with ${(zDisk - (sb.mouth + SB.plugH / 2)).toFixed(1)} mm to spare above it.`);
       const vc = clip ? iv(clip, U([base, pcb, usb, mod])) : 0, gc = clip ? clip.minGap(pcb, 1) : 0;
