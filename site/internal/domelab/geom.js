@@ -27,7 +27,7 @@ export const DEFAULTS = {
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
   diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3,
-  win: 'skin', winLap: 0.8, skin: 0.72, touchPost: true, postCl: 0.15,
+  win: 'skin', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: true, postCl: 0.15,
   bowlR: 66, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
   ringHold: 'snap', fingerT: 1.0, snapB: 0.35, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
@@ -225,8 +225,11 @@ export function make(M) {
     const zAtTop = (r) => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - r) * (b[0] - r) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return null; };
     {
       const inner = k(CS.union([k(topCS.offset(-P.domeWall, 'Round')), k(k(CS.square([dIn, P.domeWall + 2])).translate(0, J - 1))]));
-      const innerCS = k(inner.intersect(k(k(CS.square([dIn, 400])).translate(0, J - 1))));
-      const rec = k(new CS([[[0, J - 1], [0, J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + Math.max(0, rR - dIn)], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero'));
+      // with a dome wider than the ring, the top keeps a floor over the ring (to J + zr + ringCover) so the ring hides under it
+      const big = dIn > rR + hb + 1, floorIn = Rc + 0.8, zFl = J + zr + P.ringCover; out.topFloor = big ? { r: floorIn, z: zFl } : null;
+      let innerCS = k(inner.intersect(k(k(CS.square([dIn, 400])).translate(0, J - 1))));
+      if (big) innerCS = k(innerCS.subtract(k(k(CS.square([dIn + 1 - floorIn, zFl - J + 1])).translate(floorIn, J - 1))));
+      const rec = big ? k(new CS([[[0, J - 1], [0, J + zr + 2], [floorIn, J + zr + 2], [floorIn, J + zr], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero')) : k(new CS([[[0, J - 1], [0, J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + Math.max(0, rR - dIn)], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero'));
       const cut = [revolveCS(innerCS), k(rec.revolve(SEG * 2))];
       lugs.forEach(t => { cut.push(sector(t + tw - lw - 2 * D2R, t + tw + lw + 2 * D2R, rR - 0.05, rR + hb + 0.15, J - 1, J + zg + hb)); cut.push(sector(t - lw - D2R, t + lw + D2R, rR - 0.05, rR + hb + 0.15, J + zg - hb, J + zg + hb)); });
       const rp = (P.touchX0 + tip) / 2, zPad = (() => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
@@ -419,6 +422,7 @@ export function make(M) {
     if (P.armTop > J - 0.05) bad.push(`Parts on top of the arm (${P.armTop} mm) need the joint raised to ${(P.armTop + 0.3).toFixed(1)} mm or more.`);
     // plastic over the ring's recess in the top
     let over = 1e9; for (let r = rRi; r <= rR + hb + 1e-6; r += 0.2) { const z = zAt(tc.slice().reverse(), r) ?? zAt(tc, r); if (z != null) over = Math.min(over, z - (J + zr + (r < rR ? roof : 0))); }
+    if (out.topFloor) over = Math.min(over, out.topFloor.z - (J + zr));
     if (!lug) bad.push('The twist-lock lugs and their entry channels collide with the arm or the USB-C gap in the ring. Move the USB-C or narrow the lugs.');
     if (over < 1) bad.push(`Only ${Math.max(0, over).toFixed(1)} mm of the top is left over the lock ring's recess. Raise the blend or the slope, or thicken the top disk.`);
     else if (!trapped) ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore. Its top has 3 lugs (${P.lugW}° each): the top drops over them through 3 channels and turns ${P.twist}° until it clicks. Below the ledge it has slotted fingers (${out.fingerLen.toFixed(1)} mm) with a 45° bead that snap into a groove in the base. The arm passes through a gap in the ring. ${over.toFixed(1)} mm of the top covers the recess.`);
