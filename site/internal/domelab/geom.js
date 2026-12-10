@@ -17,7 +17,7 @@ export const DEFAULTS = {
     ['ESP32 module', 51.9, 68.2, -8.9, 12.7, 3.0], ['Regulator strip', 51.5, 70.8, -11.7, -8.7, 1.4], ['Boost cluster', 69.8, 78.3, -11.7, -7.1, 1.8], ['R13', 78.5, 80.0, 7.6, 9.6, 1.0]],
   // USB-C sub-board under the arm tip, on a folded FPC from J1
   sub: { x0: 69.7, x1: 86.8, w: 14.4, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
-    floor: 10.0, sup: 4.8, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1 },
+    floor: 10.0, sup: 4.8, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, bezT: 0.48, bezLip: 0.5, bezW: 9.6, bezH: 4.0, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1 },
   usbA: -30, usbW: 8.94, usbH: 3.26, usbD: 7.35,
   touchX0: 120.2,
   rings: [{ r: 0, n: 1 }, { r: 6.97, n: 6 }, { r: 13.94, n: 12 }, { r: 20.91, n: 18 }, { r: 27.89, n: 24 }, { r: 34.86, n: 30 }, { r: 44.9, n: 36 }],
@@ -32,7 +32,9 @@ export const DEFAULTS = {
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
   ringHold: 'snap', fingerT: 1.0, snapB: 0.35, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   cupHold: 'spring', bayCl: 0.15, tolSpread: 0.3, leafT: 0.8, leafSlot: 1.0, springTravel: 0.5,
-  mat: null, prt: null,
+  mat: null, prt: null, infill: 0.15,
+  // [name, g, x, y, z] in our frame; 'hol' / 'mod' take the holder's or module's position
+  massParts: [['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Charger, boost, IMU and passives', 3, 58, 0, -2.2], ['USB-C sub-board, socket and FPC', 3.5, 78, 0, -8.5]],
   usbMode: 'sub', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
   feet: false, footD: 10, footT: 1.2, footR: 6,
   cup: true, cupCl: 0.3, cupWall: 1.0, cupGap: 8, cupT: 1.2, bayH: 1.2, bayTwist: 30, bayLugW: 20,
@@ -115,6 +117,8 @@ export function make(M) {
     const core = ext(off(cs, -m + 0.4), z0, z1);
     return k(MF.union(sweep(loop, P), core));
   }
+  // rounded-rectangle prism along x, from x0 to x1, half sizes hy by hz, corner radius r, centred at (y 0, z zc)
+  const rrx = (x0, x1, hy, hz, r, zc) => { r = Math.min(r, hy - 0.05, hz - 0.05); const cs = off(off(k(CS.square([2 * hz, 2 * hy], true)), -r), r); return k(k(k(cs.extrude(x1 - x0)).rotate(0, 90, 0)).translate(x0, 0, zc)); };
   const box = (L, W, H, x, y, z0, rot = 0) => k(k(k(MF.cube([L, W, H], true)).rotate(0, 0, rot)).translate(x, y, z0 + H / 2));
   const cyl = (r, z0, z1, x = 0, y = 0, n = 48) => k(k(MF.cylinder(z1 - z0, r, r, Math.max(16, Math.round(n * SEG / 192) * 4))).translate(x, y, z0));
   const U = a => k(MF.union(a.filter(Boolean)));
@@ -285,7 +289,7 @@ export function make(M) {
         const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
         // the port: a rounded tunnel a little bigger than the 12.8 x 7.0 slot, cut out of the field with a smooth difference so
         // its mouth flares into the nose (radius portRound) instead of leaving a step
-        const tc0 = sb.mouth, thy = SB.plugW / 2 + 0.35, thz = SB.plugH / 2 + 0.35, tr = 1.0, tx0 = SB.x1; // one clean rounded frame round the plug, from the socket's face out
+        const tc0 = sb.mouth, thy = SB.plugW / 2 + 0.35, thz = SB.plugH / 2 + 0.35, tr = 1.0, tx0 = SB.x1 + 0.02 + SB.bezT + 0.05; // one clean rounded frame round the plug, in front of the port bezel
         const tunD = (x, y, z) => { const qx = tx0 - x, qy = Math.abs(y) - (thy - tr), qz = Math.abs(z - tc0) - (thz - tr); const m = Math.max(qy, qz); return Math.max(qx, Math.hypot(Math.max(qy, 0), Math.max(qz, 0)) + Math.min(m, 0) - tr); };
         const smax = (a, b, kk) => -smin(-a, -b, kk);
         const F = ([x, y, z]) => -smax(smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kAt(x)), -tunD(x, y, z), Math.max(1e-3, P.portRound * Math.min(1, Math.max(0, (x - tx0 - 0.8) / 3))));
@@ -334,7 +338,11 @@ export function make(M) {
       const cut = [];
       if (SB) {
         const cx1 = SB.x1 + SB.cl, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
-        base = k(MF.difference([base, cav])); // the port itself is the rounded tunnel in the keel's field
+        // pocket for the port bezel: a plate a lip bigger than the frame, between the socket's face and the frame
+        const bez = { x0: SB.x1 + 0.02, hy: SB.plugW / 2 + 0.35 + SB.bezLip, hz: SB.plugH / 2 + 0.35 + SB.bezLip };
+        const bezPocket = rrx(SB.x1 - 0.01, SB.x1 + 0.02 + SB.bezT + 0.05, bez.hy, bez.hz, 1.2 + SB.bezLip, sb.mouth);
+        base = k(MF.difference([base, cav, bezPocket])); // the port itself is the rounded tunnel in the keel's field
+        out.bez = bez;
         // supports under the sub-board's long edges, and push stops behind its −x end (clear of the FPC fold)
         const keepIn = [];
         [-1, 1].forEach((s2) => {
@@ -410,7 +418,7 @@ export function make(M) {
     const mod0 = box(P.modL, P.modW, P.modH, P.modX, P.modY, zb0 - P.modH, P.modRot);
     const backM = (P.back || []).map(([, x0, x1, y0, y1, d]) => box(x1 - x0, y1 - y0, d, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d));
     const mod = U([mod0, ...backM]);
-    let usb, clip = null, subParts = null;
+    let usb, clip = null, subParts = null, bezel = null;
     if (SB) {
       const [jx0, jx1, jw, jh] = SB.j2, [sx0, sx1, sy0, sy1, sh] = SB.small;
       subParts = { board: box(SB.x1 - SB.x0, SB.w, SB.t, (SB.x0 + SB.x1) / 2, 0, sb.bot), j2: box(jx1 - jx0, jw, jh, (jx0 + jx1) / 2, 0, sb.top),
@@ -419,11 +427,15 @@ export function make(M) {
       // hold-down clip: two rails on the sub-board's top face at |y| clipY..w/2, joined by a plate just under the arm's back face
       const [cx0, cx1] = SB.clipX, zt = zb0 - SB.clipCl, zp = zt - SB.clipT, hw = SB.w / 2;
       clip = U([box(cx1 - cx0, 2 * hw, SB.clipT, (cx0 + cx1) / 2, 0, zp), ...[-1, 1].map((s2) => box(cx1 - cx0, hw - SB.clipY, zp - sb.top + 0.01, (cx0 + cx1) / 2, s2 * (hw + SB.clipY) / 2, sb.top))]);
+      // port bezel: a thin plate at the socket's face with a USB-C-shaped (stadium) opening, so only the socket shows
+      if (out.bez) { const b2 = out.bez, sw = SB.bezW / 2, sh = SB.bezH / 2;
+        const opening = k(k(k(off(off(k(CS.square([2 * sh, 2 * sw], true)), -sh + 0.01), sh - 0.01).extrude(SB.bezT + 2)).rotate(0, 90, 0)).translate(b2.x0 - 1, 0, sb.mouth));
+        bezel = k(MF.difference(rrx(b2.x0, b2.x0 + SB.bezT, b2.hy - 0.12, b2.hz - 0.12, 1.1 + SB.bezLip, sb.mouth), opening)); }
     } else usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
     const pcb = ext(B, zb0, 0);
     const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
     top = clean(top); base = clean(base); cup = clean(cup); ringP = clean(ringP);
-    out.solids = { top, base, cup, ring: ringP, hol, mod, usb, pcb, ledM, clip, post: clean(post) };
+    out.solids = { top, base, cup, ring: ringP, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post) };
 
     // ---------- checks ----------
     const iv = (a, b2) => ivol(a, b2);
@@ -510,7 +522,7 @@ export function make(M) {
     const zPad0 = (() => { const rp = (P.touchX0 + tip) / 2; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
     out.num.usbReach = SB ? 0 : reach;
     if (SB) {
-      const plug = box(Rd + 10 - SB.x1, SB.plugW, SB.plugH, (Rd + 10 + SB.x1) / 2 + 0.02, 0, sb.mouth - SB.plugH / 2), vpl = iv(plug, base), deep = Rd - SB.x1;
+      const px0 = SB.x1 + 0.02 + SB.bezT + 0.01, plug = box(Rd + 10 - px0, SB.plugW, SB.plugH, (Rd + 10 + px0) / 2, 0, sb.mouth - SB.plugH / 2), vpl = iv(plug, bezel ? U([base, bezel]) : base), deep = Rd - SB.x1;
       if (out.num.keelWall < 1) X.push(`The keel's wall round the sub-board cavity is down to ${out.num.keelWall.toFixed(1)} mm in places; raise the base wall.`);
       if (vpl > 0.05) bad.push(`A USB-C plug can't seat: its overmould (${SB.plugW} × ${SB.plugH} mm) hits the base on the way in (${vpl.toFixed(1)} mm³).`);
       else ok.push(`USB-C: the socket's on the sub-board in a small pod under the arm (${(out.chin.xF - out.chin.x0).toFixed(0)} mm long, ${out.chin.depth.toFixed(1)} mm below the rim), mouth facing out along the arm. Only a ${SB.slotW} × ${SB.slotH} mm slot in the pod's end shows it; the rest of the rim's underside is flat, and a plug (overmould up to ${SB.plugW} × ${SB.plugH}) slides in under the rim, ${deep.toFixed(1)} mm in from its edge, with ${(zDisk - (sb.mouth + SB.plugH / 2)).toFixed(1)} mm to spare above it.`);
@@ -536,7 +548,40 @@ export function make(M) {
     out.num.rim = P.diskT + P.diskT2;
     out.num.overhang = (() => { let w = 0; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if (a[1] < J + P.diskT + 0.5) continue; const ang = Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) / D2R; if (a[0] < dR * 0.99) w = Math.max(w, a[0] * 2 * (ang < 35 ? 1 : 0)); } return w; })();
     out.num.vol = { top: top.volume(), base: base.volume(), ring: ringP.volume(), cup: cup ? cup.volume() : 0 };
-    out.num.leds = L.length; lap('checks'); out.tm = tm;
+    out.num.leds = L.length;
+    // ---------- weight and centre of gravity ----------
+    {
+      const parts = [], add = (name, g, c) => { if (g > 0.05) parts.push({ name, g, c }); };
+      // a printed part: the outer walls (about two lines, and solid top and bottom layers) are solid, the rest is infill
+      const printed = (name, m, k2, fill) => { if (!m || m.isEmpty()) return; const g = m.getMesh(), V = g.vertProperties, T = g.triVerts, np = g.numProp;
+        let vol = 0, area = 0, cv = [0, 0, 0], ca = [0, 0, 0];
+        for (let t = 0; t < T.length; t += 3) { const a = T[t] * np, b = T[t + 1] * np, c = T[t + 2] * np, ax = V[a], ay = V[a + 1], az = V[a + 2], bx = V[b], by = V[b + 1], bz = V[b + 2], cx = V[c], cy = V[c + 1], cz = V[c + 2];
+          const v6 = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx); vol += v6; cv[0] += v6 * (ax + bx + cx); cv[1] += v6 * (ay + by + cy); cv[2] += v6 * (az + bz + cz);
+          const ux = bx - ax, uy = by - ay, uz = bz - az, wx = cx - ax, wy = cy - ay, wz = cz - az, ar = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2; area += ar; ca[0] += ar * (ax + bx + cx) / 3; ca[1] += ar * (ay + by + cy) / 3; ca[2] += ar * (az + bz + cz) / 3; }
+        vol /= 6; cv = cv.map((q) => q / (24 * vol)); ca = ca.map((q) => q / area);
+        const mt = (P.mat && P.mat[k2]) || {}, rho = mt.density || 1.25, lw = (P.prt && P.prt[k2] && P.prt[k2].lw) || 0.82, wall = 2 * lw, vs = Math.min(vol, area * wall / 2 * 1.0), vi = Math.max(0, vol - vs);
+        // walls are counted on both faces of thin parts, so half the area times two lines is a fair shell volume
+        const gS = vs * rho / 1000, gI = vi * (fill ?? P.infill) * rho / 1000;
+        add(name, gS + gI, [0, 1, 2].map((i) => (gS * ca[i] + gI * cv[i]) / Math.max(1e-9, gS + gI))); };
+      printed('Top', top, 'top'); printed('Base', base, 'base'); printed('Centre ring', ringP, 'ring', 1); if (cup) printed('PC diffuser', cup, 'cup', 1);
+      if (clip) printed('Sub-board clip', clip, 'ring', 1); if (bezel) printed('Port bezel', bezel, 'ring', 1); if (post) printed('Touch post', post, 'top', 1);
+      // the board and what's on it (typical masses; weigh the real parts to refine)
+      const bA = area(B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a))), bc2 = (() => { let sx = 0, sy = 0, sa = 0; const pl = B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a)); for (let i = 0; i < pl.length; i++) { const p0 = pl[i], p1 = pl[(i + 1) % pl.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; sa += cr; sx += (p0[0] + p1[0]) * cr; sy += (p0[1] + p1[1]) * cr; } return [sx / (3 * sa), sy / (3 * sa)]; })();
+      add('Board (FR-4, 1.6 mm)', Math.abs(bA) * P.pcbT * 1.85 / 1000, [bc2[0], bc2[1], zb0 / 2]);
+      (P.massParts || []).forEach(([n, g, x, y, z]) => add(n, g, [x === 'hol' ? P.holX : x === 'mod' ? P.modX : x, y === 'hol' ? P.holY : y === 'mod' ? P.modY : y, z === 'hol' ? zb0 - P.holH / 2 : z]));
+      const tot = parts.reduce((a, q) => a + q.g, 0), cg = [0, 1, 2].map((i) => parts.reduce((a, q) => a + q.g * q.c[i], 0) / tot);
+      out.mass = { parts, total: tot, cg };
+      // standing on the bowl's flat spot: how far the CG sits off the axis, how hard a touch on the pad tips it, and what would centre it
+      const rf = Math.max(0.5, out.baseCurve ? P.flat / 2 : 8), d = Math.hypot(cg[0], cg[1]), h = cg[2] - zb, rp = (P.touchX0 + tip) / 2;
+      const fTip = tot * (rf - cg[0]) / (rp - rf), xb = -(R + 2), ballast = tot * cg[0] / (-xb - 0 + 1e-9) * 1;
+      out.mass.flat = rf; out.mass.height = h; out.mass.fTip = fTip; out.mass.ballast = ballast;
+      const big = parts.slice().sort((a, b) => b.g * Math.abs(b.c[0]) - a.g * Math.abs(a.c[0])).slice(0, 3).map((q) => `${q.name} (${q.g.toFixed(0)} g at x ${q.c[0].toFixed(0)})`).join(', ');
+      const head = `Weight about ${tot.toFixed(0)} g. Centre of gravity ${cg[0] >= 0 ? cg[0].toFixed(1) + ' mm toward the arm' : (-cg[0]).toFixed(1) + ' mm away from the arm'}, ${Math.abs(cg[1]).toFixed(1)} mm to the side, ${h.toFixed(0)} mm above the table.`;
+      if (d > rf) bad.push(`${head} That's outside the base's Ø${(2 * rf).toFixed(0)} flat spot, so the lamp rests leaning toward the arm. Biggest pulls: ${big}. To centre it: about ${ballast.toFixed(0)} g of ballast (steel shot or a tungsten slug in a pocket in the bowl) at x ${xb.toFixed(0)}, opposite the arm; or move the 18650 holder ${(tot * cg[0] / 52).toFixed(0)} mm away from the arm; or widen the flat spot.`);
+      else if (fTip < 60) X.push(`${head} It sits level on the Ø${(2 * rf).toFixed(0)} flat spot, but a press of only ${Math.max(0, fTip).toFixed(0)} g on the touch pad (x ${rp.toFixed(0)}) rocks it onto the bowl. Centring the CG (about ${Math.max(0, ballast).toFixed(0)} g of ballast at x ${xb.toFixed(0)}), widening the flat spot or adding weight low in the bowl makes the touch firmer; a light, rocking lamp is fine if the tilt is part of the interaction (the IMU sees it).`);
+      else ok.push(`${head} It sits level on the Ø${(2 * rf).toFixed(0)} flat spot, and a press under ${fTip.toFixed(0)} g on the touch pad won't rock it.`);
+    }
+    lap('checks'); out.tm = tm;
     return out;
   }
 
