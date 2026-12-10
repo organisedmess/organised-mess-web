@@ -185,7 +185,7 @@ try {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
   ctr = new OrbitControls(cam, cv); ctr.enableDamping = true; ctr.dampingFactor = 0.08;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a94, 1.7));
-  const dl = new THREE.DirectionalLight(0xffffff, 2.0); dl.position.set(120, 260, 160); scene.add(dl);
+  const dl = new THREE.DirectionalLight(0xffffff, 2.0); dl.position.set(120, 260, 160); scene.add(dl); const dl2 = new THREE.DirectionalLight(0xffffff, 1.6); dl2.position.set(160, -220, 120); scene.add(dl2);
   glow = new THREE.PointLight(0xff8a3d, 0, 0, 0); scene.add(glow);
   const mk = (o) => new THREE.MeshStandardMaterial(Object.assign({ side: THREE.DoubleSide, roughness: 0.75 }, o));
   M3 = { top: mk({}), ring: mk({}), base: mk({}), cup: mk({ roughness: 0.4 }), pcb: mk({ color: 0x1c3a33, roughness: 0.6 }), hol: mk({ color: 0x6b6f74, metalness: 0.3 }), mod: mk({ color: 0x9aa4ae, metalness: 0.6, roughness: 0.4 }), usb: mk({ color: 0xc0c4c8, metalness: 0.8, roughness: 0.3 }), led: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
@@ -227,7 +227,7 @@ function show3() {
 function frame(kind) {
   if (!ren || !R) return; const n = R.num.size, span = Math.max(n[0], n[1], n[2]) * 1.05, cy = (R.apex - R.depth) / 2;
   ctr.target.set(0, cy, 0); const d = span / (2 * Math.tan(15 * D2R));
-  const v = kind === 'top' ? [0.0001, 1, 0] : kind === 'side' ? [0, 0.05, 1] : [0.55, 0.5, 0.85], l = Math.hypot(...v);
+  const v = kind === 'top' ? [0.0001, 1, 0] : kind === 'side' ? [0, 0.05, 1] : kind === 'below' ? [0.75, -0.55, 0.4] : [0.55, 0.5, 0.85], l = Math.hypot(...v);
   cam.position.set(v[0] / l * d, cy + v[1] / l * d, v[2] / l * d); ctr.update();
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === kind));
 }

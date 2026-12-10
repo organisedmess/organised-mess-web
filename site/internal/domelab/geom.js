@@ -26,7 +26,7 @@ export const DEFAULTS = {
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
-  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podTaper: 30, podFillet: 4,
+  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, edgeT: 1.2, edgeRun: 8,
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
@@ -219,8 +219,12 @@ export function make(M) {
     out.cs = { touch: touchCS.toPolygons(), board: B.toPolygons(), shell: k(CS.circle(Rd, SEG * 2)).toPolygons(), bowl: k(CS.circle(P.bowlR, SEG * 2)).toPolygons() };
 
     // ---------- top: dome blended into a thin disk ----------
-    const tc = topCurve(P, J); out.topCurve = tc; out.apex = tc[tc.length - 1][1];
-    const topCS = revCS([[Rd, J], ...tc]);
+    // the rim's edge, like a steel plate's rolled rim: the top and base meet in one round bead (radius rho) at the joint,
+    // and the base's underside curves up into it over the last few mm instead of ending in a square block
+    const tb = P.diskT, eT = Math.min(P.edgeT, P.diskT2 - 0.5), rho = (tb + eT) / 2, bz = J + (tb - eT) / 2, bx = Rd - rho, aJ = Math.asin(Math.max(-1, Math.min(1, (J - bz) / rho))) / D2R;
+    const rJ = bx + rho * Math.cos(aJ * D2R);
+    const tc = (() => { const t0 = topCurve(P, J), cut = bx - 0.3; return [...arc(bx, bz, rho, aJ, 90, 16), ...t0.filter((p) => p[0] < cut)]; })(); out.topCurve = tc; out.apex = tc[tc.length - 1][1];
+    const topCS = revCS([[rJ, J], ...tc]);
     let top, post = null;
     const zAtTop = (r) => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - r) * (b[0] - r) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return null; };
     {
@@ -253,8 +257,14 @@ export function make(M) {
     const antClear = (g) => { const c = Math.cos(P.modRot * D2R), sn = Math.sin(P.modRot * D2R), u = P.modL / 2 - P.antL / 2 + (g > 0 ? 2 : 0), L2 = P.antL + (g > 0 ? 4 + 2 * g : 0);
       const z0 = zb0 - P.modH - g, z1 = g > 0 ? J + 1 : zb0; return box(L2, P.modW + 2 * g, z1 - z0, P.modX + u * c, P.modY + u * sn, z0, P.modRot); };
     // ---------- base: rounded bowl blended into the disk underside ----------
-    const bc = baseCurve(P, J, zb); out.baseCurve = bc.o;
-    const baseCS = revCS([...bc.o, [Rd, J], [0, J]]);
+    const bc = baseCurve(P, J, zb);
+    { // underside: flat, then an eased curve (zero slope at both ends) up into the bead over edgeRun mm
+      const zU = J - P.diskT2, zE = J - eT, r0 = Math.max(bx - P.edgeRun, Rd * 0.6), ease = (t) => t * t * (3 - 2 * t), o2 = bc.o.filter((p) => p[0] < r0);
+      for (let i = 0; i <= 24; i++) { const r = r0 + (bx - r0) * i / 24, zb2 = bc.o.reduce((a, p) => (Math.abs(p[0] - r) < Math.abs(a[0] - r) ? p : a))[1]; o2.push([r, Math.max(zb2, zU + (zE - zU) * ease(i / 24))]); }
+      o2.push(...arc(bx, bz, rho, -90, aJ, 12).slice(1)); bc.o = o2; out.edge = { r0, rho, eT };
+    }
+    out.baseCurve = bc.o;
+    const baseCS = revCS([...bc.o, [0, J]]);
     const zSo = zb0 - P.stH, zDisk = J - P.diskT2;
     let base;
     {
@@ -264,18 +274,19 @@ export function make(M) {
       const lensFor = (cx, cy, rot, hl, hw, need) => { if (need >= zDisk - 0.05) return null; const a = hl + P.bumpGrow, b = hw + P.bumpGrow, f = Math.sqrt(Math.max(0.05, 1 - (hl / a) ** 2 - (hw / b) ** 2)), h = (zDisk - need) / f + 0.2; return { m: lens(cx, cy, rot, a, b, h, zDisk + 0.01), h }; };
       const bm = lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, Math.min(needM, zb0 - P.modH - 1 - P.baseWall)); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; }
       if (SB) {
-        // a pod under the arm just big enough for the sub-board: it ends at the socket face, where a slot opens for the plug;
-        // the rest of the rim's underside stays flat and the plug comes in under it
+        // a keel under the arm for the sub-board, moulded into the base: a rounded box smooth-unioned with the bowl (as the old
+        // designer blends the bowl into the disk), so its sides fall away in gentle slopes and its back bridges into the bowl.
+        // Its nose is moulded too; the port slot runs through it to the open air. Meshed from the distance field.
         const zc0 = Math.min(sb.slot0, sb.floor) - P.baseWall, hw = sb.yw + P.baseWall + 1.2, x0 = SB.push[0] - P.baseWall - 2, xF = SB.x1 + SB.cl + SB.front;
-        // its sides taper out and fillet into the rim's underside; radii stay several 0.8 mm lines wide and the slopes steep enough
-        // that the 0.24 mm layers don't terrace (printed upside down, the pod rises from the rim and narrows, so nothing overhangs)
-        const cr = Math.min(hw - 0.5, P.chinR + 3), cs = off(off(k(k(CS.square([xF - x0, 2 * hw])).translate(x0, -hw)), -cr), cr);
-        const th = P.podTaper * D2R, rb = Math.min(P.chinR, (zDisk - zc0) * 0.4), rf = P.podFillet, m = rb + 0.8, z1 = zDisk + 0.8;
-        const p1 = [-rb + rb * Math.cos(-th), zc0 + rb + rb * Math.sin(-th)], t = (zDisk - rf + rf * Math.sin(th) - p1[1]) / Math.cos(th);
-        const c = [p1[0] + t * Math.sin(th) + rf * Math.cos(th), zDisk - rf];
-        const prof = [[-m, zc0], ...arc(-rb, zc0 + rb, rb, -90, -P.podTaper), ...arc(c[0], c[1], rf, 180 - P.podTaper, 90), [c[0] + 1, zDisk], [c[0] + 1, z1], [-m, z1]];
-        const chin = k(MF.union(sweep(loopOf(cs), prof), ext(off(cs, -m + 0.4), zc0, z1)));
-        out.podSpread = c[0];
+        const kb = P.podBlend, rr = Math.min(4, hw - 1), xb = 20, xe = xF, zt = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
+        const cx = (xb + xe) / 2, cz = (zc0 + zt) / 2, hx = (xe - xb) / 2 - rr, hy = hw - rr, hz = (zt - zc0) / 2 - rr;
+        const keelD = (x, y, z) => { const qx = Math.abs(x - cx) - hx, qy = Math.abs(y) - hy, qz = Math.abs(z - cz) - hz; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
+        const ylim = hw + kb * 1.6 + 4, zLo = zc0 - 1, zHi = zDisk + 1.5;
+        const F = ([x, y, z]) => -smin(sdPoly(Qb, Math.hypot(x, y), z), keelD(x, y, z), kb);
+        const chin = k(MF.levelSet(F, { min: [xb + 2, -ylim, zLo], max: [Math.min(Rd - 2, xF + kb + 4), ylim, zHi] }, hq ? 0.45 : 0.9));
+        // how far the slot must run before it reaches open air under the rim
+        let xEnd = xF; for (let x = xF; x < Rd; x += 0.5) { const inside = [0, SB.slotW / 2, -SB.slotW / 2].some((y) => [sb.slot0, (sb.slot0 + sb.slot1) / 2, sb.slot1 - 0.05].some((z) => F([x, y, z]) > 0)); if (!inside) break; xEnd = x; }
+        out.slotEnd = xEnd + 0.8;
         bumps.push(chin); out.chin = { z: zc0, depth: zDisk - zc0, x0, xF, hw };
       } else {
         const uc = [um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2];
@@ -314,7 +325,7 @@ export function make(M) {
       const cut = [];
       if (SB) {
         const cx1 = SB.x1 + SB.cl, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
-        const xS = SB.x1 + SB.cl + SB.front + (out.podSpread || 0) + 0.2, slot = box(xS - (SB.x1 - 1), SB.slotW, SB.slotH, (xS + SB.x1 - 1) / 2, 0, sb.slot0);
+        const xS = Math.max(SB.x1 + SB.cl + SB.front + 1, out.slotEnd || 0), slot = box(xS - (SB.x1 - 1), SB.slotW, SB.slotH, (xS + SB.x1 - 1) / 2, 0, sb.slot0);
         base = k(MF.difference([base, cav, slot]));
         // supports under the sub-board's long edges, and push stops behind its −x end (clear of the FPC fold)
         const keepIn = [];
