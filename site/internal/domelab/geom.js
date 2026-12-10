@@ -29,7 +29,9 @@ export const DEFAULTS = {
   diskR: 145, diskT: 1.8, bed: 320, diskT2: 3.0, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, portRound: 3, edgeT: null, edgeRun: 12,
   // top as one wall from rim to crown (Dec 2026 test prints): the shoulder is hollow, a flat floor plate on the joint plane
   // carries the lock ring out to the rim and hides the arm; gaps thinner than gapMin are left solid
-  shell: true, floorT: 1.2, gapMin: 1.0, crownSupA: 15,
+  shell: true, floorT: 1.2, gapMin: 0.6, crownSupA: 15,
+  // toward the rim the wall and the plate taper (the rim sits on the base, so it needn't be as stiff), so the hollow reaches further out
+  rimWall: 1.2, wallTaper: [95, 125], rimFloorT: 0.6, floorTaper: [90, 115],
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 40, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
@@ -243,10 +245,23 @@ export function make(M) {
         // on the joint plane. The plate carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm like
         // the old flat underside, and is the lit floor seen through the shoulder. Near the rim, where the gap between plate
         // and wall would be thinner than gapMin, it stays solid (an opening of the cavity removes the sliver).
-        const deep = revCS([[rJ, J - 20], [rJ, J], ...tc]);
         const rLock = rR + hb + 2; out.rLock = rLock;
-        // worked on the whole (mirrored) section, so the opening doesn't round the cavity off at the axis
-        let cav = k(k(deep.offset(-P.domeWall, 'Round')).intersect(k(k(CS.square([2 * rJ, 600])).translate(-rJ, J + P.floorT))));
+        const ss = (x, a, b) => { const t2 = Math.min(1, Math.max(0, (x - a) / Math.max(1e-6, b - a))); return t2 * t2 * (3 - 2 * t2); };
+        const wallAt = (r) => P.domeWall + (P.rimWall - P.domeWall) * ss(r, P.wallTaper[0], P.wallTaper[1]);
+        const plateAt = (r) => P.floorT + (P.rimFloorT - P.floorT) * ss(r, P.floorTaper[0], P.floorTaper[1]);
+        out.wallAt = wallAt; out.plateAt = plateAt;
+        // the wall's inside: each point of the outer curve moved in along its normal by the wall there
+        const inn = []; for (let i = 0; i < tc.length; i++) { const a = tc[Math.max(0, i - 1)], b2 = tc[Math.min(tc.length - 1, i + 1)], p0 = tc[i];
+          let tx = b2[0] - a[0], tz = b2[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; // tangent, running inward (r falling)
+          const nx = tz, nz = -tx, w0 = wallAt(p0[0]); inn.push([p0[0] + nx * w0, p0[1] + nz * w0]); } // normal pointing into the part (down and out)
+        // make sure the normal points down into the part (below the outer surface)
+        if (inn.length > 2 && inn[Math.floor(inn.length / 2)][1] > tc[Math.floor(inn.length / 2)][1]) for (let i = 0; i < inn.length; i++) { const p0 = tc[i]; inn[i] = [2 * p0[0] - inn[i][0], 2 * p0[1] - inn[i][1]]; }
+        const inR = inn.filter((q) => q[0] > 0.2).concat([[0, inn[inn.length - 1][1]]]);
+        const under = k(new CS([[[rJ + 5, J - 20], [rJ + 5, inR[0][1]], ...inR, ...inR.slice().reverse().map((q) => [-q[0], q[1]]), [-(rJ + 5), inR[0][1]], [-(rJ + 5), J - 20]]], 'Positive'));
+        const pl = []; for (let i = 0; i <= 120; i++) { const r = rJ * i / 120; pl.push([r, J + plateAt(r)]); }
+        const above = k(new CS([[[rJ, 600], [-rJ, 600], ...pl.slice().reverse().map((q) => [-q[0], q[1]]), ...pl.slice(1)]], 'Positive'));
+        let cav = k(under.intersect(above));
+        cav = k(cav.intersect(k(k(CS.square([2 * rJ - 2, 600])).translate(-rJ + 1, J - 5))));
         cav = k(cav.subtract(k(k(CS.square([2 * rLock, zFl - J + 1])).translate(-rLock, J - 1))));
         cav = open(cav, P.gapMin / 2);
         innerCS = cav; out.cavPolys = cav.toPolygons();
@@ -542,17 +557,22 @@ export function make(M) {
       const zSup = zTopAt(rSup) ?? out.apex; out.crownSup = rSup > 1 ? { r: rSup + 2, z0: zSup - 3, z1: out.apex + 1 } : null; out.num.crownSup = rSup;
       let worst = 0, wr = 0; for (let r = rSup + 4; r < rEnd - 2; r += 0.5) { const a = slopeAt(r); if (a != null && a > 0.5) { const led = h / Math.tan(a * D2R); if (led > worst) { worst = led; wr = r; } } }
       out.num.shoulderLedge = worst; out.num.cavEnd = rEnd;
-      const thin = []; for (const r of [P.touchX0, (P.touchX0 + tip) / 2, tip]) { if (r < rEnd) thin.push(r); }
-      if (thin.length) X.push(`The hollow shoulder reaches over the touch pad (to r ${rEnd.toFixed(0)}), so there is air between the pad and the rim; touch may weaken. Raise the gap that stays solid or move the pad out.`);
-      ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle) from the crown out to r ${rEnd.toFixed(0)}, over a ${P.floorT} mm floor plate on the joint plane that carries the lock ring out to the rim and covers the arm. The last ${(Rd - rEnd).toFixed(0)} mm to the edge are solid, ${(zAt(tc, Math.min(Rd - 1, P.touchX0)) - J).toFixed(1)} mm or less over the touch pad, so touch still goes straight through plastic.`);
-      (worst > 2 * lwT ? X : ok).push(`Printed rim-down at ${h} mm layers, the wall's underside steps in at most ${worst.toFixed(2)} mm a layer in the shoulder (at r ${wr.toFixed(0)}), ${worst > 2 * lwT ? 'more than two lines: expect a rough underside there, or use finer layers' : 'within two lines, so it prints without support'}. ${out.crownSup ? `The crown's middle Ø${(2 * rSup).toFixed(0)} mm is flatter than ${P.crownSupA}° underneath and closes over, so it needs support from the bed, up through the open middle: load domelab-top-crown-support-enforcer.stl as a support enforcer.` : 'The crown is steep enough to close without support.'}`);
+      // air over the touch pad (the hollow may reach over its inner end)
+      const zBotAt = (r) => { let best = null; out.cavPolys.forEach((Q) => { for (let i = 0; i < Q.length; i++) { const a = Q[(i + Q.length - 1) % Q.length], b2 = Q[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) { const z = a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); if (best == null || z < best) best = z; } } }); return best; };
+      let padAir = 0, padSolid = P.touchX0; for (let r = P.touchX0; r <= tip; r += 0.5) { const zu = zTopAt(r), zl = zBotAt(r); if (zu != null && zl != null && zu - zl > padAir) padAir = zu - zl; if (zu != null) padSolid = r + 0.5; }
+      out.num.padAir = padAir;
+      if (padAir > 1.2) X.push(`The hollow reaches over the touch pad with up to ${padAir.toFixed(1)} mm of air in it; touch may weaken there. It's solid over the pad from x ${padSolid.toFixed(0)} out.`);
+      else if (padAir > 0) ok.push(`Touch: the hollow ends over the pad's inner end (at most ${padAir.toFixed(1)} mm of air, to x ${padSolid.toFixed(0)}); from there to the tip the rim is solid.`);
+      ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle), easing to ${P.rimWall} mm toward the rim, from the crown out to r ${rEnd.toFixed(0)}, over a ${P.floorT} mm floor plate (${P.rimFloorT} mm toward the rim) on the joint plane that carries the lock ring out to the rim and covers the arm. The last ${(Rd - rEnd).toFixed(0)} mm to the edge are solid, ${(zAt(tc, Math.min(Rd - 1, P.touchX0)) - J).toFixed(1)} mm or less over the touch pad, so touch still goes straight through plastic.`);
+      const hf = 0.04, wf = worst * hf / h; out.num.shoulderLedgeFine = wf;
+      (wf > 2 * lwT ? X : ok).push(`Printed rim-down, the wall's underside in the shoulder steps in up to ${worst.toFixed(2)} mm a layer at ${h} mm layers but only ${wf.toFixed(2)} mm at the ${hf} mm layers it gets there (at r ${wr.toFixed(0)}), ${wf > 2 * lwT ? 'more than two lines: expect a rough underside' : 'within two lines, so it prints without support'}. ${out.crownSup ? `The crown's middle Ø${(2 * rSup).toFixed(0)} mm is flatter than ${P.crownSupA}° underneath and closes over, so it needs support from the bed, up through the open middle: load domelab-top-crown-support-enforcer.stl as a support enforcer.` : 'The crown is steep enough to close without support.'}`);
       { // where the outside is shallower than 30 deg each layer shows as a ring (the 10 Dec sample: crown and shoulder). Give the
         // heights, from the bed, to print at fine layers (Bambu Studio: height range modifier), and the ring spacing there
         const bands = []; let cur = null;
         for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b2 = tc[i], ang = Math.atan2(Math.abs(b2[1] - a[1]), Math.abs(b2[0] - a[0]) || 1e-9) / D2R, z = (a[1] + b2[1]) / 2 - J;
           if (z < P.diskT) continue; const shallow = ang < 30;
           if (shallow && !cur) cur = [z, z]; else if (shallow) cur[1] = z; else if (cur) { bands.push(cur); cur = null; } }
-        if (cur) bands.push([cur[0], out.apex - J]); out.fineBands = bands.map((q) => [Math.floor(q[0] * 10) / 10, Math.ceil(q[1] * 10) / 10]);
+        if (cur) bands.push([cur[0], out.apex - J]); if (P.shell && bands.length && bands[0][0] < 12) bands[0][0] = Math.min(bands[0][0], P.rimFloorT); out.fineBands = bands.map((q) => [Math.floor(q[0] * 10) / 10, Math.ceil(q[1] * 10) / 10]);
         if (bands.length) ok.push(`Smooth outside: where the top is flatter than 30° each layer shows as a ring. Print ${out.fineBands.map((q) => `${q[0].toFixed(1)}–${q[1].toFixed(1)} mm`).join(' and ')} above the bed at 0.04–0.06 mm layers (height range modifiers in Bambu Studio; lower the printer's minimum layer height to 0.04 if it stops at 0.08) and the rest at ${h} mm, with the top surface pattern set to Concentric so the steps read as fine rings.`);
       }
     } else { const h = lh('top'), t = P.domeWall, ov = 1 - h / t, aLim = Math.atan(h / 2) / D2R; let crown = 0;

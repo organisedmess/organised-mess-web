@@ -15,7 +15,7 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
-**Top, one wall (10 Dec 2026, after the first test prints).** The top is one wall (2.0 mm, 5 lines on a 0.4 mm nozzle, strong enough to rest on its crown) from
+**Top, one wall (10 Dec 2026, after the first test prints).** The top is one wall (2.0 mm, 5 lines on a 0.4 mm nozzle, strong enough to rest on its crown; easing to 1.2 mm toward the rim, with the plate easing to 0.6 mm, so the hollow reaches r 126) from
 the rim to the crown, so light reaches the shoulder; the old solid shoulder is gone. A flat 1.2 mm floor plate on the joint plane
 carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm and hides it, and is the lit floor seen through the
 shoulder. Where the gap between plate and wall would be under 1 mm (the last ~32 mm to the edge, over the touch pad) it stays solid.
