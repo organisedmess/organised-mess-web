@@ -5,7 +5,7 @@ import { make } from './geom.js';
 
 let G = null;
 const ready = Module({ wasmBinary: Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)) }).then((M) => { M.setup(); G = make(M); });
-const PARTS = ['top', 'base', 'ring', 'cup', 'hol', 'mod', 'usb', 'clip', 'pcb'];
+const PARTS = ['top', 'base', 'ring', 'cup', 'hol', 'mod', 'usb', 'clip', 'post', 'pcb'];
 const meshOf = (m) => { if (!m || m.isEmpty()) return null; const g = m.getMesh(); return { pos: g.vertProperties.slice(), idx: g.triVerts.slice(), np: g.numProp }; };
 
 function stl(m, name, tf) {
@@ -41,6 +41,7 @@ onmessage = async (e) => {
       files.push({ name: 'domelab-top.stl', data: stl(S.top, 'DOMELAB top: dome and disk. Rim down. Shrink-scaled.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
       files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Flat side down. Shrink-scaled.', F('ring', (p) => [p[0], p[1], p[2] - r.min[2]])) });
       files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed. Shrink-scaled.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) });
+      if (S.post) files.push({ name: 'domelab-touch-post.stl', data: stl(S.post, 'DOMELAB touch post: conductive filament. In the top\'s frame.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
       if (S.clip) { const c = bb(S.clip); files.push({ name: 'domelab-subboard-clip.stl', data: stl(S.clip, 'DOMELAB USB-C sub-board clip. Plate down. Shrink-scaled.', F('ring', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down. Shrink-scaled.', F('cup', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       postMessage({ id, type: 'stl', files }, files.map((f) => f.data.buffer));

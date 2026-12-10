@@ -55,6 +55,9 @@ z = 0 is the LED face (back face at −1.6).
 - 127 LEDs (1.85 tall). Arm front flat, so the top sits 0.2 mm above it (`joint`). Touch electrode from x 80.2.
 - Back: holder + cell envelope 88 × 22 × 21; ESP32-S3-MINI-1 at x 52.35–67.75 (2.5 deep, antenna end over the notch, 1.3 mm of
   air round it); zones and base pockets in `back` and `pockets` (depth = tallest part + 0.5).
+- Size: dome radius 74 (bigger than the base's 66 bowl, which the holder sets), disk Ø290 (checked against a 320 mm bed).
+- Touch: concealed under a 0.72 mm skin that follows the rim's surface. The rim stands up to ~15 mm over the pad, so a post of
+  conductive filament (`domelab-touch-post.stl`, in the top's frame) fills the pocket and carries the touch down to the pad.
 - USB-C (`usbMode: 'sub'`): 17.1 × 14.4 sub-board 4.5 mm under the arm, on ledges at |y| 4.8–7.2, push stops behind it clear of
   the FPC fold, pull stops in the corners beside the port; a printed clip on its top face sits 0.1 mm under the arm. The port is a
-  12.8 × 7.0 slot from the socket face out through a chin under the rim.
+  12.8 × 7.0 slot in the end of a small pod under the arm; the rest of the rim's underside is flat and the plug comes in under it.

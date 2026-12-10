@@ -27,7 +27,7 @@ let S;
 try {
   let st = JSON.parse(localStorage.getItem(KEY) || 'null');
   // from v3 (placeholder board): keep the shape, colours and print settings; take the v8 board
-  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found']).forEach((k) => delete st[k]); }
+  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin']).forEach((k) => delete st[k]); }
   S = Object.assign(clone(DEFAULTS), clone(PAGE), st);
 } catch (e) { S = Object.assign(clone(DEFAULTS), clone(PAGE)); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -56,7 +56,7 @@ function panelHTML() {
     if (id === 'cup') h += `<div class="row"><label for="cup">Include the diffuser</label><input type="checkbox" id="cup"></div><div class="row full"><select id="cupHold" class="field"><option value="spring">Clamp: ramp onto spring bridges in the ring (forgiving)</option><option value="ramp">Clamp: rigid ramp (needs accurate prints)</option></select></div>`;
     if (id === 'ring') h += `<div class="row full"><select id="ringHold" class="field"><option value="snap">Ring snaps into the base (fingers; PETG or PC ring)</option><option value="trapped">Ring trapped between top and base (top locks onto a base collar; no flexing)</option></select></div>`;
     h += rows.map(row).join('');
-    if (id === 'disk') h += `<div class="row full"><select id="win" class="field"><option value="open">Touch: open window over the bare electrode</option><option value="skin">Touch: thin skin of plastic over it</option></select></div>`;
+    if (id === 'disk') h += `<div class="row full"><select id="win" class="field"><option value="skin">Touch: concealed under a thin skin of the rim</option><option value="open">Touch: open window over the bare electrode</option></select></div>`;
     if (more) h += `<details class="more"><summary>More</summary>${more.map(row).join('')}</details>`;
     if (id === 'board') h += `<div class="actions"><button class="btn small ghost" id="bDefBoard" type="button">Back to the v3 status-note board</button></div>`;
   });
@@ -139,7 +139,7 @@ function derived() {
   const pr = S.print, P = {}, W = [];
   const w = (key, part, label) => { const r = wallOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} line${r.n > 1 ? 's' : ''}`]); };
   const l = (key, part, label) => { const r = layersOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} layers`]); };
-  w('domeWall', 'top', 'Dome wall'); l('diskT', 'top', 'Disk at the rim');
+  w('domeWall', 'top', 'Dome wall'); l('diskT', 'top', 'Disk at the rim'); if (S.win !== 'open') l('skin', 'top', 'Touch skin');
   w('baseWall', 'base', 'Bowl wall'); l('floor', 'base', 'Floor'); l('diskT2', 'base', 'Base disk'); if (S.ringHold === 'trapped') w('collarW', 'base', 'Lock collar');
   w('lockW', 'ring', 'Ring wall'); l('ledgeT', 'ring', 'Board ledge'); if (S.ringHold !== 'trapped') w('fingerT', 'ring', 'Snap fingers'); if (S.cupHold === 'spring') l('leafT', 'ring', 'Spring bridge');
   if (S.cup) { w('cupWall', 'cup', 'Diffuser wall'); l('cupT', 'cup', 'Diffuser plate'); }
@@ -218,7 +218,7 @@ function show3() {
   Object.values(G3).forEach(clear);
   const add = (k, mat, g, order) => { if (R.msh[k]) { const me = new THREE.Mesh(geo(R.msh[k]), M3[mat]); me.renderOrder = order || 0; g.add(me); } };
   add('top', 'top', G3.top, 3); add('cup', 'cup', G3.cup, 2); add('ring', 'ring', G3.ring); add('base', 'base', G3.base);
-  ['pcb', 'hol', 'mod', 'usb'].forEach((k) => add(k, k, G3.board)); add('clip', 'ring', G3.board);
+  ['pcb', 'hol', 'mod', 'usb'].forEach((k) => add(k, k, G3.board)); add('clip', 'ring', G3.board); add('post', 'mod', G3.top);
   const L = R.leds, im = new THREE.InstancedMesh(new THREE.BoxGeometry(S.ledW, S.ledH, S.ledW), M3.led, Math.max(1, L.length)); im.count = L.length;
   const o = new THREE.Object3D(); L.forEach((l, i) => { o.position.set(l.x, S.ledH / 2, -l.y); o.rotation.set(0, l.a * D2R, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); G3.board.add(im);
   glow.position.set(0, R.cupZ ? R.cupZ.zp : 8, 0);
@@ -271,7 +271,7 @@ $('#cvFree').onclick = () => { if (S.domeMode !== 'curve') { S.domePts = S.domeP
 $('#cvReset').onclick = () => { S.domePts = DEFAULT_PTS.map(([u]) => [u, +superV(S, u).toFixed(3)]); S.domeMode = 'curve'; sync(); drawCurve(); changed(); };
 
 /* ---------------- section and plan ---------------- */
-const SECOL = () => ({ top: [colour(S.filament.top).hex, 0.4, 'Top'], ring: [colour(S.filament.ring).hex, 0.75, 'Centre ring'], cup: [colour(S.filament.cup).hex, 0.45, 'PC diffuser'], base: [colour(S.filament.base).hex, 0.7, 'Base'], pcb: ['#1c3a33', 0.9, 'Board'], hol: ['#b27a70', 0.3, '18650 holder'], mod: ['#6a8fb8', 0.35, 'ESP32 and back parts'], usb: ['#c8a93a', 0.6, 'USB-C sub-board'], clip: [colour(S.filament.ring).hex, 0.8, 'Sub-board clip'] });
+const SECOL = () => ({ top: [colour(S.filament.top).hex, 0.4, 'Top'], ring: [colour(S.filament.ring).hex, 0.75, 'Centre ring'], cup: [colour(S.filament.cup).hex, 0.45, 'PC diffuser'], base: [colour(S.filament.base).hex, 0.7, 'Base'], pcb: ['#1c3a33', 0.9, 'Board'], hol: ['#b27a70', 0.3, '18650 holder'], mod: ['#6a8fb8', 0.35, 'ESP32 and back parts'], usb: ['#c8a93a', 0.6, 'USB-C sub-board'], clip: [colour(S.filament.ring).hex, 0.8, 'Sub-board clip'], post: ['#3b3b3b', 0.85, 'Touch post'] });
 let secMode = 'arm';
 $('#sArm').onclick = () => { secMode = 'arm'; $('#sArm').setAttribute('aria-pressed', true); $('#sUsb').setAttribute('aria-pressed', false); drawSec(); };
 $('#sUsb').onclick = () => { secMode = 'usb'; $('#sUsb').setAttribute('aria-pressed', true); $('#sArm').setAttribute('aria-pressed', false); drawSec(); };
@@ -281,10 +281,10 @@ function drawSec() {
   Object.keys(C).forEach((k) => { const v = R.sec[k]; if (!v) return; v[secMode].forEach((p) => { p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); polys.push([k, p]); }); });
   const m = 14, sc = Math.min((W - 2 * m) / (x1 - x0), (H - 2 * m - 12) / (z1 - z0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = m + z1 * sc, X = (x) => ox + x * sc, Y = (z) => oy - z * sc;
   let h = `<line x1="${X(x0)}" x2="${X(x1)}" y1="${Y(R.J)}" y2="${Y(R.J)}" stroke="var(--signal)" stroke-opacity=".45" stroke-dasharray="4 4"/>`;
-  ['base', 'hol', 'mod', 'usb', 'clip', 'pcb', 'ring', 'cup', 'top'].forEach((k) => polys.filter((p) => p[0] === k).forEach(([, q]) => { h += `<path d="M${q.map(([x, z]) => X(x).toFixed(1) + ',' + Y(z).toFixed(1)).join('L')}Z" fill="${C[k][0]}" fill-opacity="${C[k][1]}" stroke="${k === 'top' || k === 'cup' ? 'var(--ink)' : 'none'}" stroke-width=".5"${k === 'hol' || k === 'mod' ? ' stroke-dasharray="3 3"' : ''}/>`; }));
+  ['base', 'hol', 'mod', 'usb', 'clip', 'pcb', 'ring', 'cup', 'top', 'post'].forEach((k) => polys.filter((p) => p[0] === k).forEach(([, q]) => { h += `<path d="M${q.map(([x, z]) => X(x).toFixed(1) + ',' + Y(z).toFixed(1)).join('L')}Z" fill="${C[k][0]}" fill-opacity="${C[k][1]}" stroke="${k === 'top' || k === 'cup' ? 'var(--ink)' : 'none'}" stroke-width=".5"${k === 'hol' || k === 'mod' ? ' stroke-dasharray="3 3"' : ''}/>`; }));
   h += `<line x1="${W - 14 - 20 * sc}" x2="${W - 14}" y1="${H - 8}" y2="${H - 8}" stroke="var(--ink)"/><text x="${W - 18 - 20 * sc}" y="${H - 4}" text-anchor="end">20 mm</text>`;
   s.innerHTML = h;
-  $('#secCap').textContent = secMode === 'arm' ? 'Along the arm: dome and diffuser over the LEDs, the centre ring at the joint, the holder in the half-dome base, the arm inside the rim with the ESP32 and the USB-C sub-board under it, the port slot through the chin, and the touch window over the tip.' : S.usbMode === 'sub' ? 'Across the arm at x 83, through the USB-C socket: the sub-board on its two ledges, the clip on its top face under the arm, and the chin under the rim.' : S.usbMode === 'arm' ? `Across the arm through the USB-C at x ${S.usbX}: the receptacle under the arm's edge, facing sideways into the rim.` : 'Through the USB-C.';
+  $('#secCap').textContent = secMode === 'arm' ? 'Along the arm: dome and diffuser over the LEDs, the centre ring at the joint, the holder in the half-dome base, the arm inside the rim with the ESP32 and the USB-C sub-board under it, the slot in the end of the pod where the plug goes in under the rim, and the touch window over the tip.' : S.usbMode === 'sub' ? 'Across the arm at x 83, through the USB-C socket: the sub-board on its two ledges, the clip on its top face under the arm, and the pod round them.' : S.usbMode === 'arm' ? `Across the arm through the USB-C at x ${S.usbX}: the receptacle under the arm's edge, facing sideways into the rim.` : 'Through the USB-C.';
 }
 function drawPlan() {
   const s = $('#plan'), W = s.clientWidth, H = s.clientHeight; if (!W || !R) return;
@@ -301,7 +301,7 @@ function drawPlan() {
   if (R.lock) { const L = R.lock; h += circ((L.ri + L.ro) / 2, `fill="none" stroke="${colour(S.filament.ring).hex}" stroke-opacity=".9" stroke-width="${Math.max(1.5, (L.ro - L.ri) * sc)}"`); (R.lug || []).forEach((t) => { h += `<line x1="${X(L.ro * Math.cos(t))}" y1="${Y(L.ro * Math.sin(t))}" x2="${X((L.ro + 2) * Math.cos(t))}" y2="${Y((L.ro + 2) * Math.sin(t))}" stroke="var(--ink)" stroke-width="3"/>`; }); }
   h += circ(S.domeR, 'fill="none" stroke="var(--ink)" stroke-width=".8"');
   (S.pockets || []).forEach(([, a, b, c, d]) => { h += rect((a + b) / 2, (c + d) / 2, b - a, d - c, 0, 'fill="none" stroke="#6a8fb8" stroke-opacity=".7" stroke-dasharray="2 2"'); });
-  if (S.usbMode === 'sub') { const u = S.sub; h += rect((u.x0 + u.x1) / 2, 0, u.x1 - u.x0, u.w, 0, 'fill="#c8a93a" fill-opacity=".25" stroke="#c8a93a"') + rect((u.x1 + S.diskR + 1) / 2, 0, S.diskR + 1 - u.x1, u.slotW, 0, 'fill="#c8a93a" fill-opacity=".35" stroke="#c8a93a" stroke-dasharray="3 2"'); }
+  if (S.usbMode === 'sub') { const u = S.sub; h += rect((u.x0 + u.x1) / 2, 0, u.x1 - u.x0, u.w, 0, 'fill="#c8a93a" fill-opacity=".25" stroke="#c8a93a"') + rect(u.x1 + 1.5, 0, 3, u.slotW, 0, 'fill="#c8a93a" fill-opacity=".35" stroke="#c8a93a" stroke-dasharray="3 2"'); }
   if (R.usbPt) { const u = R.usbPt, c = u.ud[0], sn = u.ud[1], r1 = Math.min(u.reach, 20) + 1, r0 = -S.usbD; h += rect(u.um[0] + c * (r0 + r1) / 2, u.um[1] + sn * (r0 + r1) / 2, r1 - r0, S.usbW, u.urot, `fill="#c8a93a" fill-opacity=".35" stroke="${u.reach < 15 ? '#c8a93a' : 'var(--warn)'}"`); }
   h += `<line x1="10" x2="${10 + 20 * sc}" y1="${H - 6}" y2="${H - 6}" stroke="var(--ink)"/><text x="${14 + 20 * sc}" y="${H - 2}">20 mm</text>`;
   s.innerHTML = h;
@@ -313,7 +313,7 @@ const mass = (k) => { const v = R && R.num.vol[k === 'cup' ? 'cup' : k]; const c
 function tableAndStats() {
   if (!R) return; const n = R.num;
   $('#sizeLine').textContent = `Ø${n.size[0].toFixed(0)} × ${n.size[2].toFixed(0)} mm`;
-  const st = [['Disk', `Ø${n.size[0].toFixed(0)}`], ['Height', `${n.size[2].toFixed(1)} mm`], ['Rim', `${n.rim.toFixed(1)} mm`], ['LEDs', n.leds], ['Top', `${mass('top').toFixed(0)} g`], ['Ring', `${mass('ring').toFixed(0)} g`], ['Base', `${mass('base').toFixed(0)} g`], ['Diffuser', S.cup ? `${mass('cup').toFixed(0)} g` : '—'], S.usbMode === 'sub' ? ['USB-C slot', `${(S.diskR - S.sub.x1).toFixed(1)} mm deep`] : ['USB-C mouth inside the rim', n.usbReach < 15 ? `${n.usbReach.toFixed(1)} mm` : 'buried', n.usbReach >= 15]];
+  const st = [['Disk', `Ø${n.size[0].toFixed(0)}`], ['Height', `${n.size[2].toFixed(1)} mm`], ['Rim', `${n.rim.toFixed(1)} mm`], ['LEDs', n.leds], ['Top', `${mass('top').toFixed(0)} g`], ['Ring', `${mass('ring').toFixed(0)} g`], ['Base', `${mass('base').toFixed(0)} g`], ['Diffuser', S.cup ? `${mass('cup').toFixed(0)} g` : '—'], S.usbMode === 'sub' ? ['USB-C port', `${(S.diskR - S.sub.x1).toFixed(1)} mm in, under the rim`] : ['USB-C mouth inside the rim', n.usbReach < 15 ? `${n.usbReach.toFixed(1)} mm` : 'buried', n.usbReach >= 15]];
   $('#stats').innerHTML = st.map(([k, v, bad]) => `<div><div class="k">${k}</div><div class="v${bad ? ' bad' : ''}">${v}</div></div>`).join('');
   $('#checks').innerHTML = R.checks.map((t) => `<div class="check warn"><span class="tag">Fix</span><span>${esc(t)}</span></div>`).join('') + R.warn.map((t) => `<div class="check warn"><span class="tag">Note</span><span>${esc(t)}</span></div>`).join('') + R.ok.map((t) => `<div class="check ok"><span class="tag">OK</span><span>${esc(t)}</span></div>`).join('');
   const fl = (k) => { const c = colour(S.filament[k]); return `Bambu ${esc(FAMILIES[c.f].name)} · ${esc(c.name)} <span class="mute">${c.code}</span>`; };
@@ -324,7 +324,8 @@ function tableAndStats() {
   const rows = [
     ['Top', fl('top'), `Dome blended into the disk. Prints rim down on a ${S.print.top.n} mm nozzle, no supports, outer wall clean off the printer. Drop it over the ${S.ringHold === 'trapped' ? "base collar's" : "ring's"} 3 lugs and turn ${S.twist}° until it clicks.`],
     ['Centre ring', fl('ring'), `Prints flat side down on a ${S.print.ring.n} mm nozzle. The board drops onto its ledge with the arm through its gap; the diffuser twists into its bore; ${S.ringHold === 'trapped' ? 'it sits in the base and the top pins it there' : 'its fingers snap into the base'}.`],
-    ['Base', fl('base'), `Half-dome with a Ø${S.flat} flat spot. Prints upside down, joint face on the bed, no supports. Holds the arm on ledges along its edges, with pockets for the parts on the back${S.usbMode === 'sub' ? ', and a chin under the arm tip holding the USB-C sub-board with the port slot through it' : ''}.`],
+    ['Base', fl('base'), `Half-dome with a Ø${S.flat} flat spot. Prints upside down, joint face on the bed, no supports. Holds the arm on ledges along its edges, with pockets for the parts on the back${S.usbMode === 'sub' ? ', and a small pod under the arm holding the USB-C sub-board, with a slot in its end for the plug' : ''}.`],
+    S.win !== 'open' && S.touchPost ? ['Touch post', 'Conductive filament (e.g. conductive PLA)', 'Fills the pocket under the touch skin and carries the touch down to the pad. Print it with the top as a second filament (the STL is in the top\'s frame, so it loads into place as a part), or on its own and press it in.'] : null,
     S.usbMode === 'sub' ? ['Sub-board clip', fl('ring'), `Prints plate down with the ring (${S.print.ring.n} mm nozzle). Sits on the USB-C sub-board's top face; the arm above keeps it, and the sub-board, down.`] : null,
     S.cup ? ['PC diffuser', fl('cup'), `Prints plate down on a ${S.print.cup.n} mm nozzle. Lower it into the ring with its lugs in the channels and turn ${S.bayTwist}° clockwise: ${S.cupHold === 'spring' ? 'the lugs ride up into the spring bridges, which press its foot onto the board' : 'the ramp pulls its foot down onto the board'}. No screws.`] : null,
     ['Assembly', '', (S.usbMode === 'sub' ? 'FPC into the arm\'s J1, fold it under and into the sub-board\'s J2; set the clip on the sub-board. Then: ' : '') + (S.ringHold === 'trapped' ? 'Board into the ring, diffuser twisted in (this locks the board), ring and board set into the base, top on and twisted until it clicks over the touch window: the top holds the ring down.' : 'Board into the ring, diffuser twisted in (this locks the board), ring pressed into the base until it clicks, top on and twisted until it clicks over the touch window.') + (S.usbMode === 'sub' ? ' The sub-board and its clip drop into their pocket, socket toward the slot, just before the board goes into the base.' : '')],
@@ -346,7 +347,7 @@ function zip(files) {
 }
 function readme() {
   const fl = (k) => { const c = colour(S.filament[k]); return `Bambu ${FAMILIES[c.f].name} ${c.name} (${c.code})`; };
-  return [`DOMELAB lamp shell — ${new Date().toLocaleDateString('en-GB')}`, '', `domelab-top.stl            ${fl('top')}. Rim down, no supports.`, `domelab-centre-ring.stl    ${fl('ring')}. Flat side down.`, `domelab-base.stl           ${fl('base')}. Already upside down: joint face on the bed.`, S.usbMode === 'sub' ? `domelab-subboard-clip.stl  ${fl('ring')}. Plate down; print with the ring.` : '', S.cup ? `domelab-diffuser-pc.stl    ${fl('cup')}. Plate down.` : '', '',
+  return [`DOMELAB lamp shell — ${new Date().toLocaleDateString('en-GB')}`, '', `domelab-top.stl            ${fl('top')}. Rim down, no supports.`, `domelab-centre-ring.stl    ${fl('ring')}. Flat side down.`, `domelab-base.stl           ${fl('base')}. Already upside down: joint face on the bed.`, S.usbMode === 'sub' ? `domelab-subboard-clip.stl  ${fl('ring')}. Plate down; print with the ring.` : '', S.win !== 'open' && S.touchPost ? 'domelab-touch-post.stl     Conductive filament. In the top\'s frame: add it to the top as a part for a two-filament print, or print it alone and press it into the pocket under the touch skin.' : '', S.cup ? `domelab-diffuser-pc.stl    ${fl('cup')}. Plate down.` : '', '',
     (S.usbMode === 'sub' ? 'Sub-board: FPC into J1 on the arm, fold it under, into J2 on the sub-board; clip on the sub-board\'s top face. It drops into the pocket in the base (socket toward the slot) as the board goes in.\n' : '') + 'Assembly: board into the ring (arm through the gap) → diffuser in, turn clockwise until it stops (clamps the board) → ring into the base → top on, turn clockwise until it clicks.', '',
     'Print plan (STLs are already scaled for shrink; do not add shrink compensation in the slicer):', ...['top', 'ring', 'base', 'cup'].map((k) => { const p = S.print[k], s2 = shrinkOf(k); return `  ${k.padEnd(5)} nozzle ${p.n}, line ${p.lw}, layer ${p.h}, shrink ${s2}% (scale ×${(1 / (1 - s2 / 100)).toFixed(4)} XY, ×${(1 / (1 - s2 / 200)).toFixed(4)} Z)`; }),
     '  Walls: ' + derived().W.map((x) => `${x[1]} ${x[3].toFixed(2)} (${x[4]})`).join('; '), '  Top: variable layer height (smooth) for the crown; outer wall first; seam on the back.', '',
