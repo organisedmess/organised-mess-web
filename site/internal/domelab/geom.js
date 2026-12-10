@@ -25,8 +25,11 @@ export const DEFAULTS = {
   outline: null, // imported outline [[x,y],...] in this frame
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
-  domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
+  domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.6, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
   diskR: 145, diskT: 1.8, bed: 320, diskT2: 3.0, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, portRound: 3, edgeT: null, edgeRun: 12,
+  // top as one wall from rim to crown (Dec 2026 test prints): the shoulder is hollow, a flat floor plate on the joint plane
+  // carries the lock ring out to the rim and hides the arm; gaps thinner than gapMin are left solid
+  shell: true, floorT: 1.2, gapMin: 1.0, crownSupA: 15,
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 40, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
@@ -233,11 +236,25 @@ export function make(M) {
     let top, post = null;
     const zAtTop = (r) => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - r) * (b[0] - r) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return null; };
     {
-      const inner = k(CS.union([k(topCS.offset(-P.domeWall, 'Round')), k(k(CS.square([dIn, P.domeWall + 2])).translate(0, J - 1))]));
-      // with a dome wider than the ring, the top keeps a floor over the ring (to J + zr + ringCover) so the ring hides under it
-      const big = dIn > rR + hb + 1, floorIn = Rc + 0.8, zFl = J + zr + P.ringCover; out.topFloor = big ? { r: floorIn, z: zFl } : null;
-      let innerCS = k(inner.intersect(k(k(CS.square([dIn, 400])).translate(0, J - 1))));
-      if (big) innerCS = k(innerCS.subtract(k(k(CS.square([dIn + 1 - floorIn, zFl - J + 1])).translate(floorIn, J - 1))));
+      const big = P.shell || dIn > rR + hb + 1, floorIn = Rc + 0.8, zFl = J + zr + P.ringCover; out.topFloor = big ? { r: floorIn, z: zFl } : null;
+      let innerCS;
+      if (P.shell) {
+        // one wall (domeWall) under the whole outer surface, from the crown out to the rim, over a flat floor plate (floorT)
+        // on the joint plane. The plate carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm like
+        // the old flat underside, and is the lit floor seen through the shoulder. Near the rim, where the gap between plate
+        // and wall would be thinner than gapMin, it stays solid (an opening of the cavity removes the sliver).
+        const deep = revCS([[rJ, J - 20], [rJ, J], ...tc]);
+        const rLock = rR + hb + 2; out.rLock = rLock;
+        // worked on the whole (mirrored) section, so the opening doesn't round the cavity off at the axis
+        let cav = k(k(deep.offset(-P.domeWall, 'Round')).intersect(k(k(CS.square([2 * rJ, 600])).translate(-rJ, J + P.floorT))));
+        cav = k(cav.subtract(k(k(CS.square([2 * rLock, zFl - J + 1])).translate(-rLock, J - 1))));
+        cav = open(cav, P.gapMin / 2);
+        innerCS = cav; out.cavPolys = cav.toPolygons();
+      } else {
+        const inner = k(CS.union([k(topCS.offset(-P.domeWall, 'Round')), k(k(CS.square([dIn, P.domeWall + 2])).translate(0, J - 1))]));
+        innerCS = k(inner.intersect(k(k(CS.square([dIn, 400])).translate(0, J - 1))));
+        if (big) innerCS = k(innerCS.subtract(k(k(CS.square([dIn + 1 - floorIn, zFl - J + 1])).translate(floorIn, J - 1))));
+      }
       const rec = big ? k(new CS([[[0, J - 1], [0, J + zr + 2], [floorIn, J + zr + 2], [floorIn, J + zr], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero')) : k(new CS([[[0, J - 1], [0, J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + Math.max(0, rR - dIn)], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero'));
       const cut = [revolveCS(innerCS), k(rec.revolve(SEG * 2))];
       lugs.forEach(t => { cut.push(sector(t + tw - lw - 2 * D2R, t + tw + lw + 2 * D2R, rR - 0.05, rR + hb + 0.15, J - 1, J + zg + hb)); cut.push(sector(t - lw - D2R, t + lw + D2R, rR - 0.05, rR + hb + 0.15, J + zg - hb, J + zg + hb)); });
@@ -513,7 +530,32 @@ export function make(M) {
     if (gdT < 0.4 * nz('top')) X.push(`The top's click detent is only ${gdT.toFixed(2)} mm deep, fine detail for a ${nz('top')} mm nozzle; it will click softly. A bigger bead (lugs) sharpens it.`);
     if (hb - c0 < 0.5) X.push(`The top's lugs overlap their groove by only ${(hb - c0).toFixed(2)} mm after clearance; raise the bead.`);
     // the dome on a 0.8 nozzle: each layer must sit at least half on the one below; with a shell that holds at any slope while the layer is under half the wall
-    { const h = lh('top'), t = P.domeWall, ov = 1 - h / t, aLim = Math.atan(h / 2) / D2R; let crown = 0;
+    if (P.shell && out.cavPolys && out.cavPolys.length) {
+      // the shell's underside, read off the cavity: printed rim-down, each layer's inner edge steps in h / tan(slope).
+      // Where that closes over at the crown it needs support from the bed (through the open middle); in the shoulder
+      // the wall's inner edge only ledges a little each layer and is left to print on its own.
+      const C = out.cavPolys.flat ? out.cavPolys : [], h = lh('top'), t = P.domeWall, lwT = lwP('top');
+      const zTopAt = (r) => { let best = null; out.cavPolys.forEach((Q) => { for (let i = 0; i < Q.length; i++) { const a = Q[(i + Q.length - 1) % Q.length], b2 = Q[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) { const z = a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); if (best == null || z > best) best = z; } } }); return best; };
+      let rEnd = 0; out.cavPolys.forEach((Q) => Q.forEach((v) => { if (v[0] > rEnd) rEnd = v[0]; }));
+      const slopeAt = (r) => { const a = zTopAt(Math.max(0, r - 0.5)), b2 = zTopAt(r + 0.5); return a == null || b2 == null ? null : Math.atan2(Math.abs(a - b2), 1) / D2R; };
+      let rSup = 0; for (let r = 0; r < rEnd - 2; r += 0.5) { const a = slopeAt(r); if (a == null || a >= P.crownSupA) break; rSup = r; }
+      const zSup = zTopAt(rSup) ?? out.apex; out.crownSup = rSup > 1 ? { r: rSup + 2, z0: zSup - 3, z1: out.apex + 1 } : null; out.num.crownSup = rSup;
+      let worst = 0, wr = 0; for (let r = rSup + 4; r < rEnd - 2; r += 0.5) { const a = slopeAt(r); if (a != null && a > 0.5) { const led = h / Math.tan(a * D2R); if (led > worst) { worst = led; wr = r; } } }
+      out.num.shoulderLedge = worst; out.num.cavEnd = rEnd;
+      const thin = []; for (const r of [P.touchX0, (P.touchX0 + tip) / 2, tip]) { if (r < rEnd) thin.push(r); }
+      if (thin.length) X.push(`The hollow shoulder reaches over the touch pad (to r ${rEnd.toFixed(0)}), so there is air between the pad and the rim; touch may weaken. Raise the gap that stays solid or move the pad out.`);
+      ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle) from the crown out to r ${rEnd.toFixed(0)}, over a ${P.floorT} mm floor plate on the joint plane that carries the lock ring out to the rim and covers the arm. The last ${(Rd - rEnd).toFixed(0)} mm to the edge are solid, ${(zAt(tc, Math.min(Rd - 1, P.touchX0)) - J).toFixed(1)} mm or less over the touch pad, so touch still goes straight through plastic.`);
+      (worst > 2 * lwT ? X : ok).push(`Printed rim-down at ${h} mm layers, the wall's underside steps in at most ${worst.toFixed(2)} mm a layer in the shoulder (at r ${wr.toFixed(0)}), ${worst > 2 * lwT ? 'more than two lines: expect a rough underside there, or use finer layers' : 'within two lines, so it prints without support'}. ${out.crownSup ? `The crown's middle Ø${(2 * rSup).toFixed(0)} mm is flatter than ${P.crownSupA}° underneath and closes over, so it needs support from the bed, up through the open middle: load domelab-top-crown-support-enforcer.stl as a support enforcer.` : 'The crown is steep enough to close without support.'}`);
+      { // where the outside is shallower than 30 deg each layer shows as a ring (the 10 Dec sample: crown and shoulder). Give the
+        // heights, from the bed, to print at fine layers (Bambu Studio: height range modifier), and the ring spacing there
+        const bands = []; let cur = null;
+        for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b2 = tc[i], ang = Math.atan2(Math.abs(b2[1] - a[1]), Math.abs(b2[0] - a[0]) || 1e-9) / D2R, z = (a[1] + b2[1]) / 2 - J;
+          if (z < P.diskT) continue; const shallow = ang < 30;
+          if (shallow && !cur) cur = [z, z]; else if (shallow) cur[1] = z; else if (cur) { bands.push(cur); cur = null; } }
+        if (cur) bands.push([cur[0], out.apex - J]); out.fineBands = bands.map((q) => [Math.floor(q[0] * 10) / 10, Math.ceil(q[1] * 10) / 10]);
+        if (bands.length) ok.push(`Smooth outside: where the top is flatter than 30° each layer shows as a ring. Print ${out.fineBands.map((q) => `${q[0].toFixed(1)}–${q[1].toFixed(1)} mm`).join(' and ')} above the bed at 0.04–0.06 mm layers (height range modifiers in Bambu Studio; lower the printer's minimum layer height to 0.04 if it stops at 0.08) and the rest at ${h} mm, with the top surface pattern set to Concentric so the steps read as fine rings.`);
+      }
+    } else { const h = lh('top'), t = P.domeWall, ov = 1 - h / t, aLim = Math.atan(h / 2) / D2R; let crown = 0;
       for (let i = tc.length - 1; i > 0; i--) { const a = tc[i - 1], b = tc[i]; const ang = Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) / D2R; if (ang < aLim) crown = Math.max(crown, a[0] * 2); else if (crown) break; }
       out.num.crown = crown; out.num.overlap = ov;
       if (ov < 0.5) bad.push(`With ${h} mm layers on a ${t} mm dome wall, each layer sits only ${pc(ov)} on the one below where the dome flattens: use layers of ${(t / 2).toFixed(2)} mm or less.`);
@@ -616,7 +658,7 @@ export function make(M) {
   }
   function plan(m) { return m ? k(m.project()).toPolygons() : []; }
   function meshOf(m) { const g = m.getMesh(); return { pos: g.vertProperties, idx: g.triVerts, np: g.numProp }; }
-  return { build, section, plan, meshOf, free, leds, clean, box, tube: (r0, r1, z0, z1) => ring(r0, r1, z0, z1), wedge: (a0, a1, r1, z0, z1) => sector(a0 * D2R, a1 * D2R, 0, r1, z0, z1) };
+  return { build, section, plan, meshOf, free, leds, clean, box, cyl: (r, z0, z1) => cyl(r, z0, z1, 0, 0, 96), tube: (r0, r1, z0, z1) => ring(r0, r1, z0, z1), wedge: (a0, a1, r1, z0, z1) => sector(a0 * D2R, a1 * D2R, 0, r1, z0, z1) };
 }
 export function area(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
 

@@ -42,6 +42,7 @@ onmessage = async (e) => {
       files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Flat side down. Shrink-scaled.', F('ring', (p) => [p[0], p[1], p[2] - r.min[2]])) });
       files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed. Shrink-scaled.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) });
       if (S.post) files.push({ name: 'domelab-touch-post.stl', data: stl(S.post, 'DOMELAB touch post: conductive filament. In the top\'s frame.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
+      if (o.crownSup) files.push({ name: 'domelab-top-crown-support-enforcer.stl', data: stl(G.cyl(o.crownSup.r, o.crownSup.z0, o.crownSup.z1), 'DOMELAB: support enforcer under the crown. Load with the top as one object; set it to Support Enforcer.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
       if (o.ballast && o.ballast.reach && o.ballast.g > 0.05) { const xc = o.ballast.xc, x0 = -P.diskR - 5, mod = G.box(xc - x0, 2 * P.diskR + 10, b.max[2] - b.min[2] + 10, (x0 + xc) / 2, 0, b.min[2] - 5);
         files.push({ name: 'domelab-base-ballast-modifier.stl', data: stl(mod, 'DOMELAB base ballast: modifier, set sparse infill 100%.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }
       // test prints: the joints in small rings (top lock, base snap), a board stand-in, and a sector of the top for surface finish
@@ -51,6 +52,9 @@ onmessage = async (e) => {
         add('fit-base-joint.stl', bj, 'DOMELAB test: base joint ring (ring snap). Joint face down.', 'base', (p) => [p[0], -p[1], b.max[2] - p[2]]);
         const disc = S.pcb.intersect(G.box(2 * (L.ri + 12), 2 * (L.ri + 12), 10, 0, 0, -5)); if (!disc.isEmpty()) files.push({ name: 'test-prints/board-stand-in.stl', data: stl(disc, 'DOMELAB test: 1.6 mm board stand-in (circle and arm stub). Not shrink-scaled.', (p) => [p[0], p[1], p[2] + P.pcbT]) });
         const sec = S.top.intersect(G.wedge(160, 200, P.diskR + 5, J - 5, o.apex + 5)); add('surface-top-sector.stl', sec, 'DOMELAB test: 40 degree sector of the top for surface finish. Rim down.', 'top', (p) => [p[0], p[1], p[2] - t.min[2]]);
+        // the same over the arm: lay it on the board (or the PLA fit mock) to see whether the arm shows through the rim
+        const secA = S.top.intersect(G.wedge(-20, 20, P.diskR + 5, J - 5, o.apex + 5)); add('surface-top-sector-over-arm.stl', secA, 'DOMELAB test: 40 degree sector of the top over the arm. Rim down.', 'top', (p) => [p[0], p[1], p[2] - t.min[2]]);
+        if (o.crownSup) add('top-crown-support-enforcer.stl', G.cyl(o.crownSup.r, o.crownSup.z0, o.crownSup.z1), 'DOMELAB: support enforcer under the crown. Load with the top or a sector as one object; set it to Support Enforcer.', 'top', (p) => [p[0], p[1], p[2] - t.min[2]]);
       }
       if (S.clip) { const x0 = 40, tb = G.box(P.diskR + 10 - x0, 80, b.max[2] - b.min[2] + 10, (P.diskR + 10 + x0) / 2, 0, b.min[2] - 5), tsec = S.base.intersect(tb);
         if (!tsec.isEmpty()) files.push({ name: 'domelab-base-test-section.stl', data: stl(tsec, 'DOMELAB base test section x 40 to the tip: sub-board, bezel, USB-C and FPC fit.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }

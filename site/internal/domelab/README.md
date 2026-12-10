@@ -15,11 +15,19 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Top, one wall (10 Dec 2026, after the first test prints).** The top is one wall (1.6 mm, 4 lines on a 0.4 mm nozzle) from
+the rim to the crown, so light reaches the shoulder; the old solid shoulder is gone. A flat 1.2 mm floor plate on the joint plane
+carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm and hides it, and is the lit floor seen through the
+shoulder. Where the gap between plate and wall would be under 1 mm (the last ~32 mm to the edge, over the touch pad) it stays solid.
+Rim-down, the shoulder's underside ledges in under 0.3 mm a layer at 0.04 mm layers and prints on its own; the crown closes over
+and needs support from the bed through the open middle (`domelab-top-crown-support-enforcer.stl`). The checks list the heights
+flatter than 30° to print at 0.04–0.06 mm layers. `surface-top-sector-over-arm.stl` is a test slice over the arm.
+
 **The lamp.** A dome blended into a thin disk that sweeps up into it; the board's arm hides inside the rim, with a
 window over the touch electrode at its tip. A centre ring sits round the board edge: the board drops onto its ledge
 (keyed by the arm in the ring's gap), the PC diffuser twists into its bore and its lugs ride a ramp that pulls the
 diffuser's foot down onto the board edge, clamping it — no screws, nothing screwed into the PC. The top twist-locks
-onto three lugs on the ring; the ring's fingers snap into the half-dome base. Everything prints without supports:
+onto three lugs on the ring; the ring's fingers snap into the half-dome base. Everything but the top's crown prints without supports:
 top rim-down, ring flat side down, base upside down, diffuser plate-down.
 
 **PCB rules it assumes.** Part-free rim at the circle's edge on both sides (the panel and checks give the radii).
