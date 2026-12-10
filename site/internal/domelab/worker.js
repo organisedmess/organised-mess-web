@@ -34,7 +34,7 @@ onmessage = async (e) => {
       const ua = P.usbMode === 'tip' ? 0 : P.usbMode === 'arm' || P.usbMode === 'sub' ? -90 : P.usbA, ux = P.usbMode === 'sub' ? 83 : P.usbMode === 'arm' ? P.usbX : 0, sec = {};
       for (const k of PARTS) if (S[k]) sec[k] = { arm: G.section(S[k], 0), usb: G.section(S[k].translate(-ux, 0, 0).rotate(0, 0, -ua), 0) };
       postMessage({ id, type: 'built', msh, sec, cs: o.cs, leds: o.leds, st: o.st, pg: o.pg, checks: o.checks, warn: o.warn, ok: o.ok, num: o.num, depth: o.depth, apex: o.apex, J: o.J,
-        topCurve: o.topCurve, usbPt: o.usbPt, mass: o.mass, keepout: o.keepout, lock: o.lock, lug: o.lug, bay: o.bay, cupZ: o.cupZ, tm: o.tm }, tr);
+        topCurve: o.topCurve, usbPt: o.usbPt, mass: o.mass, ballast: o.ballast, keepout: o.keepout, lock: o.lock, lug: o.lug, bay: o.bay, cupZ: o.cupZ, tm: o.tm }, tr);
     } else if (type === 'stl') {
       const o = G.build(P, 'export'), S = o.solids, files = [], bb = (m) => m.boundingBox();
       const t = bb(S.top), b = bb(S.base), r = bb(S.ring), sc = P.scale || {}, F = (k, f) => { const [a, z] = sc[k] || [1, 1]; return (p) => { const q = f(p); return [q[0] * a, q[1] * a, q[2] * z]; }; };
@@ -42,6 +42,8 @@ onmessage = async (e) => {
       files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Flat side down. Shrink-scaled.', F('ring', (p) => [p[0], p[1], p[2] - r.min[2]])) });
       files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed. Shrink-scaled.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) });
       if (S.post) files.push({ name: 'domelab-touch-post.stl', data: stl(S.post, 'DOMELAB touch post: conductive filament. In the top\'s frame.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
+      if (o.ballast && o.ballast.reach && o.ballast.g > 0.05) { const xc = o.ballast.xc, x0 = -P.diskR - 5, mod = G.box(xc - x0, 2 * P.diskR + 10, b.max[2] - b.min[2] + 10, (x0 + xc) / 2, 0, b.min[2] - 5);
+        files.push({ name: 'domelab-base-ballast-modifier.stl', data: stl(mod, 'DOMELAB base ballast: modifier, set sparse infill 100%.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }
       if (S.bezel) { const c = bb(S.bezel); files.push({ name: 'domelab-port-bezel.stl', data: stl(S.bezel, 'DOMELAB USB-C port bezel. Flat on the bed; print with the ring.', F('ring', (p) => [p[1], p[2], p[0] - c.min[0]])) }); }
       if (S.clip) { const c = bb(S.clip); files.push({ name: 'domelab-subboard-clip.stl', data: stl(S.clip, 'DOMELAB USB-C sub-board clip. Plate down. Shrink-scaled.', F('ring', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down. Shrink-scaled.', F('cup', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }

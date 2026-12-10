@@ -34,6 +34,7 @@ export const DEFAULTS = {
   cupHold: 'spring', bayCl: 0.15, tolSpread: 0.3, leafT: 0.8, leafSlot: 1.0, springTravel: 0.5,
   mat: null, prt: null, infill: 0.15,
   // [name, g, x, y, z] in our frame; 'hol' / 'mod' take the holder's or module's position
+  ballastFill: true,
   massParts: [['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Charger, boost, IMU and passives', 3, 58, 0, -2.2], ['USB-C sub-board, socket and FPC', 3.5, 78, 0, -8.5]],
   usbMode: 'sub', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
   feet: false, footD: 10, footT: 1.2, footR: 6,
@@ -569,16 +570,34 @@ export function make(M) {
       const bA = area(B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a))), bc2 = (() => { let sx = 0, sy = 0, sa = 0; const pl = B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a)); for (let i = 0; i < pl.length; i++) { const p0 = pl[i], p1 = pl[(i + 1) % pl.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; sa += cr; sx += (p0[0] + p1[0]) * cr; sy += (p0[1] + p1[1]) * cr; } return [sx / (3 * sa), sy / (3 * sa)]; })();
       add('Board (FR-4, 1.6 mm)', Math.abs(bA) * P.pcbT * 1.85 / 1000, [bc2[0], bc2[1], zb0 / 2]);
       (P.massParts || []).forEach(([n, g, x, y, z]) => add(n, g, [x === 'hol' ? P.holX : x === 'mod' ? P.modX : x, y === 'hol' ? P.holY : y === 'mod' ? P.modY : y, z === 'hol' ? zb0 - P.holH / 2 : z]));
-      const tot = parts.reduce((a, q) => a + q.g, 0), cg = [0, 1, 2].map((i) => parts.reduce((a, q) => a + q.g * q.c[i], 0) / tot);
+      let tot = parts.reduce((a, q) => a + q.g, 0), cg = [0, 1, 2].map((i) => parts.reduce((a, q) => a + q.g * q.c[i], 0) / tot);
+      // ballast: print the base solid (100% infill) on the side away from the arm, from the far edge in, until the CG is centred.
+      // The base's bowl is already mostly solid plastic printed at low infill (its hollow only closes in at 50 degrees), so
+      // filling that infill adds weight without changing the shape. Sliced across x: each slice's inside (its section inset
+      // by two lines) gains (1 - infill) of solid.
+      if (P.ballastFill && cg[0] > 0.1) {
+        const mt = (P.mat && P.mat.base) || {}, rho = mt.density || 1.13, wall = 2 * ((P.prt && P.prt.base && P.prt.base.lw) || 0.82), f = P.infill, dx = 1.5;
+        const rb = k(base.rotate(0, -90, 0)), need = tot * cg[0]; let g = 0, mom = 0, xc = null;
+        for (let x = -Rd + dx / 2; x < -dx; x += dx) {
+          const cs = k(rb.slice(x)); if (cs.isEmpty()) continue; const ai = k(cs.offset(-wall / 2, 'Round')).area(), dm = (1 - f) * rho * ai * dx / 1000;
+          if (mom + dm * -x >= need) { const fr = (need - mom) / Math.max(1e-9, dm * -x); g += dm * fr; mom = need; xc = x - dx / 2 + fr * dx; break; }
+          g += dm; mom += dm * -x;
+        }
+        const reach = xc != null;
+        out.ballast = { xc: reach ? xc : 0, g, cx: g > 0 ? -mom / g : 0, reach };
+        if (g > 0.05) { parts.push({ name: 'Ballast (base printed solid away from the arm)', g, c: [out.ballast.cx, 0, zb + 8] }); tot = parts.reduce((a, q) => a + q.g, 0); cg = [0, 1, 2].map((i) => parts.reduce((a, q) => a + q.g * q.c[i], 0) / tot); }
+      }
       out.mass = { parts, total: tot, cg };
       // standing on the bowl's flat spot: how far the CG sits off the axis, how hard a touch on the pad tips it, and what would centre it
       const rf = Math.max(0.5, out.baseCurve ? P.flat / 2 : 8), d = Math.hypot(cg[0], cg[1]), h = cg[2] - zb, rp = (P.touchX0 + tip) / 2;
-      const fTip = tot * (rf - cg[0]) / (rp - rf), xb = -(R + 2), ballast = tot * cg[0] / (-xb - 0 + 1e-9) * 1;
+      const fTip = tot * (rf - cg[0]) / (rp - rf), xb = -(R + 2), ballast = Math.max(0, tot * cg[0] / (-xb - 0 + 1e-9) * 1);
       out.mass.flat = rf; out.mass.height = h; out.mass.fTip = fTip; out.mass.ballast = ballast;
       const big = parts.slice().sort((a, b) => b.g * Math.abs(b.c[0]) - a.g * Math.abs(a.c[0])).slice(0, 3).map((q) => `${q.name} (${q.g.toFixed(0)} g at x ${q.c[0].toFixed(0)})`).join(', ');
+      const bal = out.ballast, balTxt = bal && bal.g > 0.05 ? (bal.reach ? ` That's with ballast: the base printed at 100% infill from its far edge to x ${bal.xc.toFixed(0)} (away from the arm), about ${bal.g.toFixed(0)} g more, which centres the CG. In Bambu Studio add a box modifier over that part of the base (or load domelab-base-ballast-modifier.stl as a modifier) and set its sparse infill to 100%.` : ` Even printing the whole far half of the base solid (${bal.g.toFixed(0)} g more) doesn't centre it.`) : '';
       const head = `Weight about ${tot.toFixed(0)} g. Centre of gravity ${cg[0] >= 0 ? cg[0].toFixed(1) + ' mm toward the arm' : (-cg[0]).toFixed(1) + ' mm away from the arm'}, ${Math.abs(cg[1]).toFixed(1)} mm to the side, ${h.toFixed(0)} mm above the table.`;
+      if (balTxt) ok.push(balTxt.trim());
       if (d > rf) bad.push(`${head} That's outside the base's Ø${(2 * rf).toFixed(0)} flat spot, so the lamp rests leaning toward the arm. Biggest pulls: ${big}. To centre it: about ${ballast.toFixed(0)} g of ballast (steel shot or a tungsten slug in a pocket in the bowl) at x ${xb.toFixed(0)}, opposite the arm; or move the 18650 holder ${(tot * cg[0] / 52).toFixed(0)} mm away from the arm; or widen the flat spot.`);
-      else if (fTip < 60) X.push(`${head} It sits level on the Ø${(2 * rf).toFixed(0)} flat spot, but a press of only ${Math.max(0, fTip).toFixed(0)} g on the touch pad (x ${rp.toFixed(0)}) rocks it onto the bowl. Centring the CG (about ${Math.max(0, ballast).toFixed(0)} g of ballast at x ${xb.toFixed(0)}), widening the flat spot or adding weight low in the bowl makes the touch firmer; a light, rocking lamp is fine if the tilt is part of the interaction (the IMU sees it).`);
+      else if (fTip < 60) X.push(`${head} It sits level on the Ø${(2 * rf).toFixed(0)} flat spot, but a press of only ${Math.max(0, fTip).toFixed(0)} g on the touch pad (x ${rp.toFixed(0)}) rocks it onto the bowl. ${Math.abs(cg[0]) < 0.3 ? `The CG is centred, so what's left is the small flat spot: a Ø40 flat needs about ${(tot * 20 / (rp - 20)).toFixed(0)} g, a Ø50 flat about ${(tot * 25 / (rp - 25)).toFixed(0)} g;` : `Centring the CG (about ${Math.max(0, ballast).toFixed(0)} g of ballast at x ${xb.toFixed(0)}), widening the flat spot or adding weight low in the bowl makes the touch firmer;`} a light, rocking lamp is fine if the tilt is part of the interaction (the IMU sees it).`);
       else ok.push(`${head} It sits level on the Ø${(2 * rf).toFixed(0)} flat spot, and a press under ${fTip.toFixed(0)} g on the touch pad won't rock it.`);
     }
     lap('checks'); out.tm = tm;
@@ -594,7 +613,7 @@ export function make(M) {
   }
   function plan(m) { return m ? k(m.project()).toPolygons() : []; }
   function meshOf(m) { const g = m.getMesh(); return { pos: g.vertProperties, idx: g.triVerts, np: g.numProp }; }
-  return { build, section, plan, meshOf, free, leds, clean };
+  return { build, section, plan, meshOf, free, leds, clean, box };
 }
 export function area(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
 
