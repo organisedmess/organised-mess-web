@@ -5,7 +5,7 @@ import { make } from './geom.js';
 
 let G = null;
 const ready = Module({ wasmBinary: Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)) }).then((M) => { M.setup(); G = make(M); });
-const PARTS = ['top', 'base', 'ring', 'cup', 'hol', 'mod', 'usb', 'sos', 'pcb'];
+const PARTS = ['top', 'base', 'ring', 'cup', 'hol', 'mod', 'usb', 'clip', 'pcb'];
 const meshOf = (m) => { if (!m || m.isEmpty()) return null; const g = m.getMesh(); return { pos: g.vertProperties.slice(), idx: g.triVerts.slice(), np: g.numProp }; };
 
 function stl(m, name, tf) {
@@ -31,8 +31,8 @@ onmessage = async (e) => {
     if (type === 'build') {
       const o = G.build(P, 'preview'), S = o.solids, msh = {}, tr = [];
       for (const k of PARTS) { msh[k] = meshOf(S[k]); if (msh[k]) tr.push(msh[k].pos.buffer, msh[k].idx.buffer); }
-      const ua = P.usbMode === 'tip' ? 0 : P.usbMode === 'arm' ? -90 : P.usbA, sec = {};
-      for (const k of PARTS) if (S[k]) sec[k] = { arm: G.section(S[k], 0), usb: G.section(S[k].translate(P.usbMode === 'arm' ? -P.usbX : 0, 0, 0).rotate(0, 0, -ua), 0) };
+      const ua = P.usbMode === 'tip' ? 0 : P.usbMode === 'arm' || P.usbMode === 'sub' ? -90 : P.usbA, ux = P.usbMode === 'sub' ? 83 : P.usbMode === 'arm' ? P.usbX : 0, sec = {};
+      for (const k of PARTS) if (S[k]) sec[k] = { arm: G.section(S[k], 0), usb: G.section(S[k].translate(-ux, 0, 0).rotate(0, 0, -ua), 0) };
       postMessage({ id, type: 'built', msh, sec, cs: o.cs, leds: o.leds, st: o.st, pg: o.pg, checks: o.checks, warn: o.warn, ok: o.ok, num: o.num, depth: o.depth, apex: o.apex, J: o.J,
         topCurve: o.topCurve, usbPt: o.usbPt, keepout: o.keepout, lock: o.lock, lug: o.lug, bay: o.bay, cupZ: o.cupZ, tm: o.tm }, tr);
     } else if (type === 'stl') {
@@ -41,6 +41,7 @@ onmessage = async (e) => {
       files.push({ name: 'domelab-top.stl', data: stl(S.top, 'DOMELAB top: dome and disk. Rim down. Shrink-scaled.', F('top', (p) => [p[0], p[1], p[2] - t.min[2]])) });
       files.push({ name: 'domelab-centre-ring.stl', data: stl(S.ring, 'DOMELAB centre ring. Flat side down. Shrink-scaled.', F('ring', (p) => [p[0], p[1], p[2] - r.min[2]])) });
       files.push({ name: 'domelab-base.stl', data: stl(S.base, 'DOMELAB base. Upside down, joint face on the bed. Shrink-scaled.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) });
+      if (S.clip) { const c = bb(S.clip); files.push({ name: 'domelab-subboard-clip.stl', data: stl(S.clip, 'DOMELAB USB-C sub-board clip. Plate down. Shrink-scaled.', F('ring', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down. Shrink-scaled.', F('cup', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       postMessage({ id, type: 'stl', files }, files.map((f) => f.data.buffer));
     }

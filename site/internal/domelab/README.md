@@ -46,3 +46,15 @@ The STL zip carries the settings and a README with the chosen filaments.
   (no flexing: the top twist-locks onto a collar on the base and pins the ring).
 - Diffuser clamp: **spring** (the bayonet roof over each locked lug is a thin bridge that flexes; strain 16·t·δ/L²) or **ramp**
   (rigid; needs the squeeze to survive the tolerance spread).
+
+## Board: v8 (10 Dec 2026)
+
+From the doc "Lamp v8 shell spec for DOMELAB". Its KiCad frame has y flipped and z from the back face; here y = −y(KiCad) and
+z = 0 is the LED face (back face at −1.6).
+- Outline: Ø100 circle, 26 mm arm to a R13 tip at x 100, antenna notch in the arm's +y edge (x 51.6–68.4, 5.75 deep, R1.6).
+- 127 LEDs (1.85 tall). Arm front flat, so the top sits 0.2 mm above it (`joint`). Touch electrode from x 80.2.
+- Back: holder + cell envelope 88 × 22 × 21; ESP32-S3-MINI-1 at x 52.35–67.75 (2.5 deep, antenna end over the notch, 1.3 mm of
+  air round it); zones and base pockets in `back` and `pockets` (depth = tallest part + 0.5).
+- USB-C (`usbMode: 'sub'`): 17.1 × 14.4 sub-board 4.5 mm under the arm, on ledges at |y| 4.8–7.2, push stops behind it clear of
+  the FPC fold, pull stops in the corners beside the port; a printed clip on its top face sits 0.1 mm under the arm. The port is a
+  12.8 × 7.0 slot from the socket face out through a chin under the rim.
