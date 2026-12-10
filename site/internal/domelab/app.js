@@ -22,12 +22,12 @@ const shrinkOf = (k) => (S.print[k].shrink != null && S.print[k].shrink !== '' ?
 const wallOf = (t, p) => { const sp = p.lw - p.h * (1 - Math.PI / 4), n = Math.max(1, Math.round(1 + (t - p.lw) / sp)); return { n, t: +(p.lw + (n - 1) * sp).toFixed(3) }; };
 const layersOf = (t, p) => { const n = Math.max(1, Math.round(t / p.h)); return { n, t: +(n * p.h).toFixed(3) }; };
 const sig = (k) => 0.04 + 0.12 * S.print[k].n + 0.3 * shrinkOf(k) / 100 * 52; // radial accuracy, mm, after shrink compensation
-const KEY = 'domelab.v5';
+const KEY = 'domelab.v6';
 let S;
 try {
   let st = JSON.parse(localStorage.getItem(KEY) || 'null');
   // from v3/v4: keep the dome curve, colours and print settings; take the v8 board, the bigger lamp and the sealed top
-  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v4') || localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR']).forEach((k) => delete st[k]); }
+  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v5') || localStorage.getItem('domelab.v4') || localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR']).forEach((k) => delete st[k]); }
   S = Object.assign(clone(DEFAULTS), clone(PAGE), st);
 } catch (e) { S = Object.assign(clone(DEFAULTS), clone(PAGE)); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -56,7 +56,7 @@ function panelHTML() {
     if (id === 'cup') h += `<div class="row"><label for="cup">Include the diffuser</label><input type="checkbox" id="cup"></div><div class="row full"><select id="cupHold" class="field"><option value="spring">Clamp: ramp onto spring bridges in the ring (forgiving)</option><option value="ramp">Clamp: rigid ramp (needs accurate prints)</option></select></div>`;
     if (id === 'ring') h += `<div class="row full"><select id="ringHold" class="field"><option value="snap">Ring snaps into the base (fingers; PETG or PC ring)</option><option value="trapped">Ring trapped between top and base (top locks onto a base collar; no flexing)</option></select></div>`;
     h += rows.map(row).join('');
-    if (id === 'disk') h += `<div class="row full"><select id="win" class="field"><option value="skin">Touch: concealed under a thin skin of the rim</option><option value="open">Touch: open window over the bare electrode</option></select></div>`;
+    if (id === 'disk') h += `<div class="row full"><select id="win" class="field"><option value="solid">Touch: through the solid rim (pad under the flat)</option><option value="skin">Touch: concealed under a thin skin of the rim</option><option value="open">Touch: open window over the bare electrode</option></select></div>`;
     if (more) h += `<details class="more"><summary>More</summary>${more.map(row).join('')}</details>`;
     if (id === 'board') h += `<div class="actions"><button class="btn small ghost" id="bDefBoard" type="button">Back to the v3 status-note board</button></div>`;
   });
@@ -139,7 +139,7 @@ function derived() {
   const pr = S.print, P = {}, W = [];
   const w = (key, part, label) => { const r = wallOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} line${r.n > 1 ? 's' : ''}`]); };
   const l = (key, part, label) => { const r = layersOf(S[key], pr[part]); P[key] = r.t; W.push([part, label, S[key], r.t, `${r.n} layers`]); };
-  w('domeWall', 'top', 'Dome wall'); l('diskT', 'top', 'Disk at the rim'); if (S.win !== 'open') l('skin', 'top', 'Touch skin');
+  w('domeWall', 'top', 'Dome wall'); l('diskT', 'top', 'Disk at the rim'); if (S.win === 'skin') l('skin', 'top', 'Touch skin');
   w('baseWall', 'base', 'Bowl wall'); l('floor', 'base', 'Floor'); l('diskT2', 'base', 'Base disk'); if (S.ringHold === 'trapped') w('collarW', 'base', 'Lock collar');
   w('lockW', 'ring', 'Ring wall'); l('ledgeT', 'ring', 'Board ledge'); if (S.ringHold !== 'trapped') w('fingerT', 'ring', 'Snap fingers'); if (S.cupHold === 'spring') l('leafT', 'ring', 'Spring bridge');
   if (S.cup) { w('cupWall', 'cup', 'Diffuser wall'); l('cupT', 'cup', 'Diffuser plate'); }
@@ -325,7 +325,7 @@ function tableAndStats() {
     ['Top', fl('top'), `Dome blended into the disk. Prints rim down on a ${S.print.top.n} mm nozzle, no supports, outer wall clean off the printer. Drop it over the ${S.ringHold === 'trapped' ? "base collar's" : "ring's"} 3 lugs and turn ${S.twist}° until it clicks.`],
     ['Centre ring', fl('ring'), `Prints flat side down on a ${S.print.ring.n} mm nozzle. The board drops onto its ledge with the arm through its gap; the diffuser twists into its bore; ${S.ringHold === 'trapped' ? 'it sits in the base and the top pins it there' : 'its fingers snap into the base'}.`],
     ['Base', fl('base'), `Half-dome with a Ø${S.flat} flat spot. Prints upside down, joint face on the bed, no supports. Holds the arm on ledges along its edges, with pockets for the parts on the back${S.usbMode === 'sub' ? ', and a small pod under the arm holding the USB-C sub-board, with a slot in its end for the plug' : ''}.`],
-    S.win !== 'open' && S.touchPost ? ['Touch post', 'Conductive filament (e.g. conductive PLA)', 'Fills the pocket under the touch skin and carries the touch down to the pad. Print it with the top as a second filament (the STL is in the top\'s frame, so it loads into place as a part), or on its own and press it in.'] : null,
+    S.win === 'skin' && S.touchPost ? ['Touch post', 'Conductive filament (e.g. conductive PLA)', 'Fills the pocket under the touch skin and carries the touch down to the pad. Print it with the top as a second filament (the STL is in the top\'s frame, so it loads into place as a part), or on its own and press it in.'] : null,
     S.usbMode === 'sub' ? ['Sub-board clip', fl('ring'), `Prints plate down with the ring (${S.print.ring.n} mm nozzle). Sits on the USB-C sub-board's top face; the arm above keeps it, and the sub-board, down.`] : null,
     S.cup ? ['PC diffuser', fl('cup'), `Prints plate down on a ${S.print.cup.n} mm nozzle. Lower it into the ring with its lugs in the channels and turn ${S.bayTwist}° clockwise: ${S.cupHold === 'spring' ? 'the lugs ride up into the spring bridges, which press its foot onto the board' : 'the ramp pulls its foot down onto the board'}. No screws.`] : null,
     ['Assembly', '', (S.usbMode === 'sub' ? 'FPC into the arm\'s J1, fold it under and into the sub-board\'s J2; set the clip on the sub-board. Then: ' : '') + (S.ringHold === 'trapped' ? 'Board into the ring, diffuser twisted in (this locks the board), ring and board set into the base, top on and twisted until it clicks over the touch window: the top holds the ring down.' : 'Board into the ring, diffuser twisted in (this locks the board), ring pressed into the base until it clicks, top on and twisted until it clicks over the touch window.') + (S.usbMode === 'sub' ? ' The sub-board and its clip drop into their pocket, socket toward the slot, just before the board goes into the base.' : '')],
@@ -347,7 +347,7 @@ function zip(files) {
 }
 function readme() {
   const fl = (k) => { const c = colour(S.filament[k]); return `Bambu ${FAMILIES[c.f].name} ${c.name} (${c.code})`; };
-  return [`DOMELAB lamp shell — ${new Date().toLocaleDateString('en-GB')}`, '', `domelab-top.stl            ${fl('top')}. Rim down, no supports.`, `domelab-centre-ring.stl    ${fl('ring')}. Flat side down.`, `domelab-base.stl           ${fl('base')}. Already upside down: joint face on the bed.`, S.usbMode === 'sub' ? `domelab-subboard-clip.stl  ${fl('ring')}. Plate down; print with the ring.` : '', S.win !== 'open' && S.touchPost ? 'domelab-touch-post.stl     Conductive filament. In the top\'s frame: add it to the top as a part for a two-filament print, or print it alone and press it into the pocket under the touch skin.' : '', S.cup ? `domelab-diffuser-pc.stl    ${fl('cup')}. Plate down.` : '', '',
+  return [`DOMELAB lamp shell — ${new Date().toLocaleDateString('en-GB')}`, '', `domelab-top.stl            ${fl('top')}. Rim down, no supports.`, `domelab-centre-ring.stl    ${fl('ring')}. Flat side down.`, `domelab-base.stl           ${fl('base')}. Already upside down: joint face on the bed.`, S.usbMode === 'sub' ? `domelab-subboard-clip.stl  ${fl('ring')}. Plate down; print with the ring.` : '', S.win === 'skin' && S.touchPost ? 'domelab-touch-post.stl     Conductive filament. In the top\'s frame: add it to the top as a part for a two-filament print, or print it alone and press it into the pocket under the touch skin.' : '', S.cup ? `domelab-diffuser-pc.stl    ${fl('cup')}. Plate down.` : '', '',
     (S.usbMode === 'sub' ? 'Sub-board: FPC into J1 on the arm, fold it under, into J2 on the sub-board; clip on the sub-board\'s top face. It drops into the pocket in the base (socket toward the slot) as the board goes in.\n' : '') + 'Assembly: board into the ring (arm through the gap) → diffuser in, turn clockwise until it stops (clamps the board) → ring into the base → top on, turn clockwise until it clicks.', '',
     'Print plan (STLs are already scaled for shrink; do not add shrink compensation in the slicer):', ...['top', 'ring', 'base', 'cup'].map((k) => { const p = S.print[k], s2 = shrinkOf(k); return `  ${k.padEnd(5)} nozzle ${p.n}, line ${p.lw}, layer ${p.h}, shrink ${s2}% (scale ×${(1 / (1 - s2 / 100)).toFixed(4)} XY, ×${(1 / (1 - s2 / 200)).toFixed(4)} Z)`; }),
     '  Walls: ' + derived().W.map((x) => `${x[1]} ${x[3].toFixed(2)} (${x[4]})`).join('; '), '  Top: variable layer height (smooth) for the crown; outer wall first; seam on the back.', '',

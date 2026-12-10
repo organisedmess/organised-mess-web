@@ -3,7 +3,7 @@
 // The v8 spec ("Lamp v8 shell spec for DOMELAB", 10 Dec 2026) uses the KiCad frame: its y is our −y and its z is ours + 1.6.
 export const DEFAULTS = {
   // board: v8 (final). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
-  R: 50, armW: 26, armLen: 50, pcbT: 1.6,
+  R: 50, armW: 26, armLen: 90, pcbT: 1.6, // arm extended 40 mm (tip at x 140) so the touch pad sits under the flat of the rim
   notch: { x0: 51.6, x1: 68.4, d: 5.75, r: 1.6 }, // antenna notch cut into the arm's +y edge (KiCad −y)
   stR: 44, stA: [], stH: 3, stD: 5.2,
   pegR: 44, pegA: [], pegHole: 2.8,
@@ -19,15 +19,15 @@ export const DEFAULTS = {
   sub: { x0: 69.7, x1: 86.8, w: 14.4, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
     floor: 10.0, sup: 4.8, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1 },
   usbA: -30, usbW: 8.94, usbH: 3.26, usbD: 7.35,
-  touchX0: 80.2,
+  touchX0: 120.2,
   rings: [{ r: 0, n: 1 }, { r: 6.97, n: 6 }, { r: 13.94, n: 12 }, { r: 20.91, n: 18 }, { r: 27.89, n: 24 }, { r: 34.86, n: 30 }, { r: 44.9, n: 36 }],
   ledW: 5, ledH: 1.85, armTop: 0.05,
   outline: null, // imported outline [[x,y],...] in this frame
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
-  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3,
-  win: 'skin', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: true, postCl: 0.15,
+  diskR: 145, diskT: 1.8, bed: 320, diskT2: 5.8, bumpGrow: 9, backTall: 1.3, chinR: 3, podTaper: 30, podFillet: 4,
+  win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
   bowlR: 66, flat: 16, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
   ringHold: 'snap', fingerT: 1.0, snapB: 0.35, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
@@ -234,6 +234,9 @@ export function make(M) {
       lugs.forEach(t => { cut.push(sector(t + tw - lw - 2 * D2R, t + tw + lw + 2 * D2R, rR - 0.05, rR + hb + 0.15, J - 1, J + zg + hb)); cut.push(sector(t - lw - D2R, t + lw + D2R, rR - 0.05, rR + hb + 0.15, J + zg - hb, J + zg + hb)); });
       const rp = (P.touchX0 + tip) / 2, zPad = (() => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
       if (P.win === 'open') cut.push(ext(off(touchCS, -P.winLap), J - 1, out.apex));
+      else if (P.win === 'solid') { // touch straight through the solid rim: nothing cut
+        let lo = 1e9, hi = 0; for (let r = P.touchX0; r <= tip + 1e-6; r += 1) { const z = zAtTop(r); if (z != null) { lo = Math.min(lo, z); hi = Math.max(hi, z); } } out.num.padPlastic = [lo - J, hi - J];
+      }
       else { // concealed: a pocket from below whose ceiling follows the rim's surface, a skin's thickness under it
         const tp = off(touchCS, 0.5), inset = revolveCS(k(topCS.offset(-P.skin, 'Round')));
         cut.push(ext(tp, J - 1, Math.min(J + P.skin + 0.5, zPad - P.skin - 0.3)), k(ext(tp, J, out.apex).intersect(inset)));
@@ -264,8 +267,15 @@ export function make(M) {
         // a pod under the arm just big enough for the sub-board: it ends at the socket face, where a slot opens for the plug;
         // the rest of the rim's underside stays flat and the plug comes in under it
         const zc0 = Math.min(sb.slot0, sb.floor) - P.baseWall, hw = sb.yw + P.baseWall + 1.2, x0 = SB.push[0] - P.baseWall - 2, xF = SB.x1 + SB.cl + SB.front;
-        const cs = off(off(k(k(CS.square([xF - x0, 2 * hw])).translate(x0, -hw)), -3), 3);
-        const chin = slab(cs, zc0, zDisk + 1, Math.min(P.chinR, (zDisk - zc0) * 0.45), 0);
+        // its sides taper out and fillet into the rim's underside; radii stay several 0.8 mm lines wide and the slopes steep enough
+        // that the 0.24 mm layers don't terrace (printed upside down, the pod rises from the rim and narrows, so nothing overhangs)
+        const cr = Math.min(hw - 0.5, P.chinR + 3), cs = off(off(k(k(CS.square([xF - x0, 2 * hw])).translate(x0, -hw)), -cr), cr);
+        const th = P.podTaper * D2R, rb = Math.min(P.chinR, (zDisk - zc0) * 0.4), rf = P.podFillet, m = rb + 0.8, z1 = zDisk + 0.8;
+        const p1 = [-rb + rb * Math.cos(-th), zc0 + rb + rb * Math.sin(-th)], t = (zDisk - rf + rf * Math.sin(th) - p1[1]) / Math.cos(th);
+        const c = [p1[0] + t * Math.sin(th) + rf * Math.cos(th), zDisk - rf];
+        const prof = [[-m, zc0], ...arc(-rb, zc0 + rb, rb, -90, -P.podTaper), ...arc(c[0], c[1], rf, 180 - P.podTaper, 90), [c[0] + 1, zDisk], [c[0] + 1, z1], [-m, z1]];
+        const chin = k(MF.union(sweep(loopOf(cs), prof), ext(off(cs, -m + 0.4), zc0, z1)));
+        out.podSpread = c[0];
         bumps.push(chin); out.chin = { z: zc0, depth: zDisk - zc0, x0, xF, hw };
       } else {
         const uc = [um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2];
@@ -304,7 +314,7 @@ export function make(M) {
       const cut = [];
       if (SB) {
         const cx1 = SB.x1 + SB.cl, cav = box(cx1 - SB.push[0], 2 * sb.yw, zb0 + 0.01 - sb.floor, (SB.push[0] + cx1) / 2, 0, sb.floor);
-        const xS = SB.x1 + SB.cl + SB.front + 1, slot = box(xS - (SB.x1 - 1), SB.slotW, SB.slotH, (xS + SB.x1 - 1) / 2, 0, sb.slot0);
+        const xS = SB.x1 + SB.cl + SB.front + (out.podSpread || 0) + 0.2, slot = box(xS - (SB.x1 - 1), SB.slotW, SB.slotH, (xS + SB.x1 - 1) / 2, 0, sb.slot0);
         base = k(MF.difference([base, cav, slot]));
         // supports under the sub-board's long edges, and push stops behind its −x end (clear of the FPC fold)
         const keepIn = [];
@@ -489,7 +499,9 @@ export function make(M) {
     else if (reach > 1.5) X.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge; the plug goes into a ${P.plugW} × ${P.plugH} mm notch, which takes most cables but not a chunky overmold.`);
     else ok.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge, under a small notch.`);
     if (!SB) { const ux0 = Math.max(um[0], um[0] - ud[0] * P.usbD) + (P.usbMode === 'arm' ? P.usbW / 2 : 0); if (ux0 > P.touchX0 - 1.5) X.push(`The USB-C reaches into the touch electrode (which starts at x = ${P.touchX0}); its grounded shell would swamp the touch reading.`); }
-    if (P.win === 'open') ok.push(`Touch: the rim has a window over the bare electrode at the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${P.winLap} mm inside its edge; the finger sits in a dish about ${(zPad0 - 0).toFixed(1)} mm deep.`);
+    if (P.win === 'solid') { const [a, b] = out.num.padPlastic, msg = `Touch pad: under the solid rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${a.toFixed(1)} to ${b.toFixed(1)} mm of plastic ${J} mm above the pad. Nothing shows from outside, with no pocket or post.`;
+      if (b > 5) bad.push(`${msg} That's too thick for touch: move the pad further out onto the flat of the rim, or use the skin option.`); else if (b > 3.5) X.push(`${msg} Over 3.5 mm is on the thick side for touch; tune the threshold carefully, or move the pad further out.`); else ok.push(`${msg} Re-tune the touch threshold for the plastic.`); }
+    else if (P.win === 'open') ok.push(`Touch: the rim has a window over the bare electrode at the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${P.winLap} mm inside its edge; the finger sits in a dish about ${(zPad0 - 0).toFixed(1)} mm deep.`);
     else if (out.num.padAir > 1.5 && !P.touchPost) bad.push(`Touch pad: the rim's surface over the pad is up to ${(out.num.padAir + P.skin + J).toFixed(1)} mm above it, so a finger on the skin is ${out.num.padAir.toFixed(1)} mm of air plus the skin away from the electrode; touch won't register. Turn on the conductive touch post, or move the pad onto the flat of the rim.`);
     else if (out.num.padAir > 1.5) ok.push(`Touch pad: concealed under a ${P.skin} mm skin of the rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}); nothing shows from outside. The rim stands up to ${(out.num.padAir + P.skin + J).toFixed(1)} mm over the pad there, so a post of conductive filament fills the pocket from ${J} mm over the pad to the skin and carries the touch down. It prints with the top (second filament) or on its own and presses in. Re-tune the touch threshold.`);
     else ok.push(`Touch pad: concealed under the rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), under a ${P.skin} mm skin that follows the rim's surface, so nothing shows from outside. Printed rim-down, the skin is the last ${Math.round(P.skin / ((P.prt && P.prt.top && P.prt.top.h) || 0.24))} layers over a shallow bridged pocket. Re-tune the touch threshold for the plastic.`);
