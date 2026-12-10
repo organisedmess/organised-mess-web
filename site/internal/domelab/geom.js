@@ -25,7 +25,7 @@ export const DEFAULTS = {
   outline: null, // imported outline [[x,y],...] in this frame
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
-  domeMode: 'super', domePts: null, domeR: 74, domeWall: 1.6, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
+  domeMode: 'super', domePts: null, domeR: 74, domeWall: 2.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
   diskR: 145, diskT: 1.8, bed: 320, diskT2: 3.0, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, portRound: 3, edgeT: null, edgeRun: 12,
   // top as one wall from rim to crown (Dec 2026 test prints): the shoulder is hollow, a flat floor plate on the joint plane
   // carries the lock ring out to the rim and hides the arm; gaps thinner than gapMin are left solid
