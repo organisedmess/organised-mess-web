@@ -15,6 +15,24 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Round 4 (12 Dec 2026): latch disc without glue, modelled supports, per-layer heights, top on the 0.4 mm nozzle.** The top no
+longer locks onto the centre ring or carries a floor plate (supports got trapped between the plate and the shoulder). It
+twist-locks onto a **latch disc** near the rim. The top and base both print joint-face down, so neither can carry a hook that
+stands up, but both can carry undercut slots: the disc's 4 hooks (20°, r 88–90.8) drop into slots in the base's joint face and
+turn 22° clockwise under lips to a stop, and a spring tab in the disc clicks a nub into a pocket in the base so it can't turn back
+(lift the tab to release). The disc goes on after the ring and board (it covers the arm). Its 4 lugs (28°) at r 106 turn 30° under
+a lip inside the top's solid rim. The lugs sit on a **spring flange** (the disc's 1 mm skin alone for its last 13 mm, slit at
+each lug's ends): they sit 0.45 mm below the lip, so the flange bends 0.13–0.57 mm across ±0.1 mm of print variation in height
+and radius and presses the top onto the base (about 27 N); a 0.15 mm bump gives the click, and a stop ends the turn. The checks
+give the flange's deflection, force and stretch. The disc is the same filament as the top and base (ABS-GF), so they shrink
+alike; it is flat on top and prints upside down. The top is an open shell inside the latch and solid from there to the edge. Its supports are modelled
+(`domelab-top-support-skin.stl`, Support for ABS, touching the top; `domelab-top-support-body.stl`, another filament, on the
+bed) wherever the underside is flatter than `supA`, and come out from below. `domelab-top-layer-heights.txt` gives a height for
+every layer of the top (from its slope, never stepping more than `vlhCusp` normal to the surface, changing ≤ `vlhStep` a layer;
+defaults 0.08–0.16 for ABS-GF on a 0.4 mm nozzle). The base's inner walls close in at `ovhA` (55°) from flat: they were 40° (an
+inverted tan), which is why the round-2 base ring printed rough. The ring's snap bead is 0.55 mm (was 0.35).
+`latch: 'ring'` brings back the old lock and floor plate.
+
 **Top, one wall (10 Dec 2026, after the first test prints).** The top is one wall (2.0 mm, 5 lines on a 0.4 mm nozzle, strong enough to rest on its crown; easing to 1.2 mm toward the rim, with the plate easing to 0.6 mm, so the hollow reaches r 126) from
 the rim to the crown, so light reaches the shoulder; the old solid shoulder is gone. A flat 1.2 mm floor plate on the joint plane
 carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm and hides it, and is the lit floor seen through the
