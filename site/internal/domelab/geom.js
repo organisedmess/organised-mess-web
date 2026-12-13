@@ -45,14 +45,17 @@ export const DEFAULTS = {
   flangeL: 13, flangeSlit: 0.8, flangeE: 3000, lugRoot: 1.4, lugCham: 0.5, zTol: 0.1, rTol: 0.1, // zTol, rTol: print variation allowed for, in height and in radius at the latch
   hookR: 88.0, hookW: 1.6, hookBite: 0.9, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
   tabA: 180, tabR: [75, 80], tabLen: 13.5, tabNubW: 2.4, tabNub: 1.0, tabCl: 0.25, tabSlot: 1.0,
-  latchBite: 1.3, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3,
+  latchBite: 1.8, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3,
   // modelled supports for the top (latch disc): a skin of support material on the underside wherever it's flatter than supA,
   // on a body of another filament; both stand on the bed and come out from below
   // per-layer heights for the top (round 3): every layer's height from the outer surface's slope there, so the step it leaves
   // (h·cos slope, normal to the surface) stays under vlhCusp; never below vlhMin or above vlhMax, changing at most vlhStep a layer
   vlhMin: 0.08, vlhMax: 0.16, vlhCusp: 0.08, vlhStep: 0.01, vlhFirst: 0.2, // for ABS-GF on the 0.4 mm nozzle
   modSup: true, supA: 35, supSkin: 0.6, supXY: 0.6, supSlits: 6,
-  latchTip: 0.7, latchAng: 30, latchGap: 0.15, latchPre: 0.45, latchBump: 0.15, latchTopH: 2.0, latchRamp: 5, discT: 1.0, discCl: 0.3,
+  // lug ends (13 Dec 2026, after the first disc print): smooth ramps, not 4 steps. The leading end (the one that meets the lip as
+  // the top turns on) ramps gently over latchRampIn; the tail ramps steeply over latchRampOut, so riding back over the click bump
+  // takes more force than riding onto it. Both ends start latchRampLift above the lip's bump, so neither end catches.
+  latchTip: 0.7, latchAng: 30, latchGap: 0.15, latchPre: 0.45, latchBump: 0.25, latchTopH: 2.0, latchRampIn: 6, latchRampOut: 2.5, latchRampLift: 0.2, discT: 1.0, discCl: 0.3,
   ringHold: 'snap', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   cupHold: 'spring', bayCl: 0.15, tolSpread: 0.3, leafT: 0.8, leafSlot: 1.0, springTravel: 0.5,
   mat: null, prt: null, infill: 0.15,
@@ -554,13 +557,18 @@ export function make(M) {
       const lugCS = (dz) => { const r0 = LT.rC1 - P.lugRoot, r1 = LT.rC1 + P.latchBite, z0 = Math.min(LT.zTop - 0.4, LT.zl(LT.rTip) - P.latchPre + dz), z1 = Math.min(LT.zTop - 0.4, LT.zl(r1) - P.latchPre + dz), rc = LT.rC1 + P.lugCham;
         return k(new CS([[[r0, Math.max(J, z0)], [LT.rTip, Math.max(J, z0)], [r1, Math.max(J, z1)], [r1, Math.max(z1 + 0.4, LT.zTop - (r1 - rc))], [rc, LT.zTop], [r0, LT.zTop]]], 'NonZero')); };
       const rings2 = {}, lr = (dz) => rings2[dz.toFixed(3)] || (rings2[dz.toFixed(3)] = k(lugCS(dz).revolve(SEG * 2)));
-      const lugs2 = [], steps = 4, rampA = P.latchRamp * D2R, sec2 = (a0, a1) => sector(a0, a1, LT.rC1 - P.lugRoot - 1, LT.rC1 + P.latchBite + 1, J - 1, LT.zTop + 1);
+      const lugs2 = [], rIn = P.latchRampIn * D2R, rOut = P.latchRampOut * D2R, sec2 = (a0, a1) => sector(a0, a1, LT.rC1 - P.lugRoot - 1, LT.rC1 + P.latchBite + 1, J - 1, LT.zTop + 1);
+      // the ends of each lug ramp up smoothly (smoothstep, so they meet the flat part without a crease), clear of the bump at the very end,
+      // so the lug slides onto the lip and the squeeze builds as it turns. The ramp is built from slices each rising under dzStep, finer
+      // than a layer, so it prints as one smooth slope (the round-4 disc had 4 steps of 0.2 mm, each a visible terrace).
+      // Turning on, the lug moves anticlockwise against the top (its gap is latchTwist behind it): a1 leads, a0 is the tail.
+      const lift = P.latchPre + P.latchBump + P.latchRampLift, dzStep = 0.03, nR = Math.max(4, Math.ceil(lift * 1.5 / dzStep));
+      const slab = (dz, a0, a1) => k(k(lugCS(dz).revolve(Math.max(3, Math.ceil((a1 - a0) / D2R / (360 / (SEG * 2)))), (a1 - a0) / D2R)).rotate(0, 0, a0 / D2R));
+      const ramp = (aEnd, aIn) => { const out = []; for (let j = 0; j < nR; j++) { const u = (j + 0.5) / nR, s = u * u * (3 - 2 * u), dz = lift * (1 - s);
+        const b0 = aEnd + (aIn - aEnd) * j / nR, b1 = aEnd + (aIn - aEnd) * (j + 1) / nR; out.push(slab(dz, Math.min(b0, b1), Math.max(b0, b1))); } return out; };
       LT.at.forEach((t) => { const a0 = t - LT.lugW / 2, a1 = t + LT.lugW / 2;
-        lugs2.push(k(lr(0).intersect(sec2(a0 + rampA, a1 - rampA))));
-        // the ends of each lug ramp up (no interference at the very end), so the lug slides onto the lip and the squeeze builds as it turns
-        for (let j = 0; j < steps; j++) { const dz = (P.latchPre + 0.35) * (1 - (j + 0.5) / steps);
-          lugs2.push(k(lr(dz).intersect(sec2(a0 + rampA * j / steps, a0 + rampA * (j + 1) / steps))));
-          lugs2.push(k(lr(dz).intersect(sec2(a1 - rampA * (j + 1) / steps, a1 - rampA * j / steps)))); } });
+        lugs2.push(k(lr(0).intersect(sec2(a0 + rOut, a1 - rIn))), ...ramp(a1, a1 - rIn), ...ramp(a0, a0 + rOut)); });
+      out.num.lugRamp = { lift, nR, inDeg: P.latchRampIn, outDeg: P.latchRampOut, inSlope: Math.atan(lift * 1.5 / (rIn * LT.rC1)) / D2R, outSlope: Math.atan(lift * 1.5 / (rOut * LT.rC1)) / D2R };
       // hooks under the rim band: a stem and a foot pointing out. The first 3 deg of each foot (the end that leads into the channel) sits lower, as a lead-in
       const hookCS = (dz) => k(new CS([[[HK.hr0, J + 0.01], [HK.hr1, J + 0.01], [HK.hr1, HK.zA - dz], [HK.hr1 + HK.cl, HK.zA - dz], [HK.hr2, HK.zB - dz], [HK.hr2, HK.zF], [HK.hr0, HK.zF]]], 'NonZero'));
       const hk0 = k(hookCS(0).revolve(SEG * 2)), hk1 = k(hookCS(0.25).revolve(SEG * 2)), lead = 3 * D2R, sec3 = (a0, a1) => sector(a0, a1, HK.hr0 - 1, HK.hr2 + 1, HK.zF - 1, J + 1);

@@ -15,6 +15,14 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Latch tabs (13 Dec 2026, after the first disc and top-latch-ring print).** The lugs' ends were 4 steps of 0.2 mm each, which
+printed as visible terraces. They are now smooth ramps (smoothstep, built from slices rising under 0.03 mm, finer than a layer):
+the leading end, which meets the lip as the top turns on, over `latchRampIn` (6°, about 7° steep); the tail over `latchRampOut`
+(2.5°, about 16°), so riding back over the click bump takes more force than riding onto it. Both ends start `latchRampLift`
+(0.2 mm) above the bump. The bump is 0.25 mm (was 0.15) and the lugs bite 1.8 mm (was 1.3), so 1.5 mm of each lug overlaps the lip.
+The checks still pass: flange stretch 0.50% locked and 0.73% over the click (ABS-GF limit about 1%), and 0.99 mm of room over the
+flange against a 0.97 mm lift. Saved settings from before keep everything else but take the new latch numbers.
+
 **Round 4 (12 Dec 2026): latch disc without glue, modelled supports, per-layer heights, top on the 0.4 mm nozzle.** The top no
 longer locks onto the centre ring or carries a floor plate (supports got trapped between the plate and the shoulder). It
 twist-locks onto a **latch disc** near the rim. The top and base both print joint-face down, so neither can carry a hook that
