@@ -209,7 +209,14 @@ export async function internal(request, env, url, deps) {
 	if (p === INTERNAL + '/admin' || p.startsWith(INTERNAL + '/admin/')) return deps.adminPass(request, env);
 	const res = await env.ASSETS.fetch(request);
 	const out = new Response(res.body, res);
-	out.headers.set('Cache-Control', 'private, no-store');
+	// Caching, all private (this browser only, never a shared cache):
+	//  · vendored libraries in a tool's lib/ folder (three.js, Manifold): kept 30 days, so a visit doesn't re-fetch
+	//    ~600 KB through this check. They change only when upgraded: give an upgraded file a new name or path.
+	//  · the tools' own scripts and styles: stored but revalidated on every visit, so the login is still checked and
+	//    an unchanged file comes back as an empty 304 instead of a fresh download.
+	//  · pages and data: not stored, as before.
+	const code = /\.(m?js|css|woff2?)$/.test(p);
+	out.headers.set('Cache-Control', !(res.ok || res.status === 304) ? 'private, no-store' : code && /\/lib\//.test(p) ? 'private, max-age=2592000' : code ? 'private, no-cache' : 'private, no-store');
 	out.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return out;
 }
