@@ -566,8 +566,9 @@ export function make(M) {
       const slab = (dz, a0, a1) => k(k(lugCS(dz).revolve(Math.max(3, Math.ceil((a1 - a0) / D2R / (360 / (SEG * 2)))), (a1 - a0) / D2R)).rotate(0, 0, a0 / D2R));
       const ramp = (aEnd, aIn) => { const out = []; for (let j = 0; j < nR; j++) { const u = (j + 0.5) / nR, s = u * u * (3 - 2 * u), dz = lift * (1 - s);
         const b0 = aEnd + (aIn - aEnd) * j / nR, b1 = aEnd + (aIn - aEnd) * (j + 1) / nR; out.push(slab(dz, Math.min(b0, b1), Math.max(b0, b1))); } return out; };
-      LT.at.forEach((t) => { const a0 = t - LT.lugW / 2, a1 = t + LT.lugW / 2;
-        lugs2.push(k(lr(0).intersect(sec2(a0 + rOut, a1 - rIn))), ...ramp(a1, a1 - rIn), ...ramp(a0, a0 + rOut)); });
+      // one lug, built centred on angle 0 and turned to each position (the ramps are ~90 slices, so building them once saves most of their time)
+      { const a0 = -LT.lugW / 2, a1 = LT.lugW / 2, one = k(MF.union([k(lr(0).intersect(sec2(a0 + rOut, a1 - rIn))), ...ramp(a1, a1 - rIn), ...ramp(a0, a0 + rOut)]));
+        LT.at.forEach((t) => lugs2.push(k(one.rotate(0, 0, t / D2R)))); }
       out.num.lugRamp = { lift, nR, inDeg: P.latchRampIn, outDeg: P.latchRampOut, inSlope: Math.atan(lift * 1.5 / (rIn * LT.rC1)) / D2R, outSlope: Math.atan(lift * 1.5 / (rOut * LT.rC1)) / D2R };
       // hooks under the rim band: a stem and a foot pointing out. The first 3 deg of each foot (the end that leads into the channel) sits lower, as a lead-in
       const hookCS = (dz) => k(new CS([[[HK.hr0, J + 0.01], [HK.hr1, J + 0.01], [HK.hr1, HK.zA - dz], [HK.hr1 + HK.cl, HK.zA - dz], [HK.hr2, HK.zB - dz], [HK.hr2, HK.zF], [HK.hr0, HK.zF]]], 'NonZero'));
