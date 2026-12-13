@@ -25,17 +25,28 @@ const sig = (k) => 0.04 + 0.12 * S.print[k].n + 0.3 * shrinkOf(k) / 100 * 52; //
 const KEY = 'domelab.v11';
 let S;
 try {
-  let st = JSON.parse(localStorage.getItem(KEY) || 'null');
-  // from v3/v4: keep the dome curve, colours and print settings; take the v8 board, the bigger lamp and the sealed top
+  // Saved settings are brought forward one version at a time, whichever version they were saved by, so a browser that last
+  // opened DOMELAB several versions ago gets every step (13 Dec: a v8 save skipped the later steps, had no print settings for
+  // the latch disc, and the page stopped while drawing its panel).
+  const read = (k) => JSON.parse(localStorage.getItem(k) || 'null'), drop = (ks) => ks.forEach((k) => delete st[k]);
+  let st = read(KEY), from = 11;
+  if (!st) { st = read('domelab.v10'); from = 10; }
+  if (!st) { st = read('domelab.v9'); from = 9; }
+  if (!st) { st = read('domelab.v8') || read('domelab.v7') || read('domelab.v6') || read('domelab.v5') || read('domelab.v4') || read('domelab.v3'); from = 8; }
+  if (!st || typeof st !== 'object' || Array.isArray(st)) { st = {}; from = 11; }
+  // from v3–v8: keep the dome curve, colours and print settings; take the v8 board, the bigger lamp and the sealed top
+  if (from <= 8) drop(BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR', 'flat', 'ballastFill', 'filament']));
   // from v9: keep everything, but take the one-wall top (rim to crown) and move the top to the 0.4 mm nozzle (10 Dec test prints)
+  if (from <= 9) { drop(['domeWall', 'shell', 'floorT', 'gapMin', 'crownSupA']); if (st.print) delete st.print.top; }
   // from v10: keep everything, but take the latch disc (round 4, 12 Dec): the top locks onto a disc that hooks into the base near the rim
+  if (from <= 10) { drop(Object.keys(st).filter((k) => /^latch|^disc|^hook|^tab|^flange|^lug|^vlh|^[zr]Tol$|^snapB$|^ovhA$/.test(k))); if (st.print) delete st.print.top; }
   // round 4 tabs (13 Dec, after the first disc print): smooth lug ramps, a deeper click and more bite. Saved settings from before
   // keep everything else but take the new latch numbers.
-  if (st && st.latchRev !== 2) { ['latchRamp', 'latchBump', 'latchBite'].forEach((k) => delete st[k]); st.latchRev = 2; }
-  if (!st) { const v10 = JSON.parse(localStorage.getItem('domelab.v10') || 'null'); if (v10) { Object.keys(v10).filter((k) => /^latch|^disc|^hook|^tab|^flange|^lug|^vlh|^[zr]Tol$|^snapB$|^ovhA$/.test(k)).forEach((k) => delete v10[k]);
-    v10.filament = Object.assign(clone(PAGE.filament), v10.filament || {}); v10.print = Object.assign(clone(PAGE.print), v10.print || {}); v10.print.top = clone(PAGE.print.top); st = v10; } }
-  if (!st) { const v9 = JSON.parse(localStorage.getItem('domelab.v9') || 'null'); if (v9) { ['domeWall', 'shell', 'floorT', 'gapMin', 'crownSupA'].forEach((k) => delete v9[k]); if (v9.print) delete v9.print.top; st = v9; if (st.print) st.print = Object.assign(clone(PAGE.print), st.print); } }
-  if (!st) { st = JSON.parse(localStorage.getItem('domelab.v8') || localStorage.getItem('domelab.v7') || localStorage.getItem('domelab.v6') || localStorage.getItem('domelab.v5') || localStorage.getItem('domelab.v4') || localStorage.getItem('domelab.v3') || '{}'); BOARD_KEYS.concat(['bowlR', 'depthExtra', 'found', 'domeR', 'domeH', 'domeSk', 'blend', 'rise', 'diskR', 'diskT2', 'win', 'skin', 'touchPost', 'postCl', 'bed', 'chinR', 'flat', 'diskT2', 'ballastFill', 'filament']).forEach((k) => delete st[k]); }
+  if (st.latchRev !== 2) { drop(['latchRamp', 'latchBump', 'latchBite']); st.latchRev = 2; }
+  // every part needs its filament and its print settings, including parts added since the settings were saved
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  st.filament = Object.assign(clone(PAGE.filament), obj(st.filament));
+  { const pr = obj(st.print); st.print = clone(PAGE.print); Object.keys(st.print).forEach((k) => Object.assign(st.print[k], obj(pr[k]))); }
   S = Object.assign(clone(DEFAULTS), clone(PAGE), st);
 } catch (e) { S = Object.assign(clone(DEFAULTS), clone(PAGE)); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
