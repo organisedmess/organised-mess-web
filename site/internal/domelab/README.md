@@ -15,11 +15,45 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Latch tabs (13 Dec 2026, after the first disc and top-latch-ring print).** The lugs' ends were 4 steps of 0.2 mm each, which
+printed as visible terraces. They are now smooth ramps (smoothstep, built from slices rising under 0.03 mm, finer than a layer):
+the leading end, which meets the lip as the top turns on, over `latchRampIn` (6°, about 7° steep); the tail over `latchRampOut`
+(2.5°, about 16°), so riding back over the click bump takes more force than riding onto it. Both ends start `latchRampLift`
+(0.2 mm) above the bump. The bump is 0.25 mm (was 0.15) and the lugs bite 1.8 mm (was 1.3), so 1.5 mm of each lug overlaps the lip.
+The checks still pass: flange stretch 0.50% locked and 0.73% over the click (ABS-GF limit about 1%), and 0.99 mm of room over the
+flange against a 0.97 mm lift. Saved settings from before keep everything else but take the new latch numbers.
+
+**Round 4 (12 Dec 2026): latch disc without glue, modelled supports, per-layer heights, top on the 0.4 mm nozzle.** The top no
+longer locks onto the centre ring or carries a floor plate (supports got trapped between the plate and the shoulder). It
+twist-locks onto a **latch disc** near the rim. The top and base both print joint-face down, so neither can carry a hook that
+stands up, but both can carry undercut slots: the disc's 4 hooks (20°, r 88–90.8) drop into slots in the base's joint face and
+turn 22° clockwise under lips to a stop, and a spring tab in the disc clicks a nub into a pocket in the base so it can't turn back
+(lift the tab to release). The disc goes on after the ring and board (it covers the arm). Its 4 lugs (28°) at r 106 turn 30° under
+a lip inside the top's solid rim. The lugs sit on a **spring flange** (the disc's 1 mm skin alone for its last 13 mm, slit at
+each lug's ends): they sit 0.45 mm below the lip, so the flange bends 0.13–0.57 mm across ±0.1 mm of print variation in height
+and radius and presses the top onto the base (about 27 N); a 0.15 mm bump gives the click, and a stop ends the turn. The checks
+give the flange's deflection, force and stretch. The disc is the same filament as the top and base (ABS-GF), so they shrink
+alike; it is flat on top and prints upside down. The top is an open shell inside the latch and solid from there to the edge. Its supports are modelled
+(`domelab-top-support-skin.stl`, Support for ABS, touching the top; `domelab-top-support-body.stl`, another filament, on the
+bed) wherever the underside is flatter than `supA`, and come out from below. `domelab-top-layer-heights.txt` gives a height for
+every layer of the top (from its slope, never stepping more than `vlhCusp` normal to the surface, changing ≤ `vlhStep` a layer;
+defaults 0.08–0.16 for ABS-GF on a 0.4 mm nozzle). The base's inner walls close in at `ovhA` (55°) from flat: they were 40° (an
+inverted tan), which is why the round-2 base ring printed rough. The ring's snap bead is 0.55 mm (was 0.35).
+`latch: 'ring'` brings back the old lock and floor plate.
+
+**Top, one wall (10 Dec 2026, after the first test prints).** The top is one wall (2.0 mm, 5 lines on a 0.4 mm nozzle, strong enough to rest on its crown; easing to 1.2 mm toward the rim, with the plate easing to 0.6 mm, so the hollow reaches r 126) from
+the rim to the crown, so light reaches the shoulder; the old solid shoulder is gone. A flat 1.2 mm floor plate on the joint plane
+carries the lock wall round the ring out to the rim, sits 0.2 mm over the arm and hides it, and is the lit floor seen through the
+shoulder. Where the gap between plate and wall would be under 1 mm (the last ~32 mm to the edge, over the touch pad) it stays solid.
+Rim-down, the shoulder's underside ledges in under 0.3 mm a layer at 0.04 mm layers and prints on its own; the crown closes over
+and needs support from the bed through the open middle (`domelab-top-crown-support-enforcer.stl`). The checks list the heights
+flatter than 30° to print at 0.04–0.06 mm layers. `surface-top-sector-over-arm.stl` is a test slice over the arm.
+
 **The lamp.** A dome blended into a thin disk that sweeps up into it; the board's arm hides inside the rim, with a
 window over the touch electrode at its tip. A centre ring sits round the board edge: the board drops onto its ledge
 (keyed by the arm in the ring's gap), the PC diffuser twists into its bore and its lugs ride a ramp that pulls the
 diffuser's foot down onto the board edge, clamping it — no screws, nothing screwed into the PC. The top twist-locks
-onto three lugs on the ring; the ring's fingers snap into the half-dome base. Everything prints without supports:
+onto three lugs on the ring; the ring's fingers snap into the half-dome base. Everything but the top's crown prints without supports:
 top rim-down, ring flat side down, base upside down, diffuser plate-down.
 
 **PCB rules it assumes.** Part-free rim at the circle's edge on both sides (the panel and checks give the radii).
