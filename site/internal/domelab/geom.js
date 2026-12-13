@@ -45,7 +45,7 @@ export const DEFAULTS = {
   flangeL: 13, flangeSlit: 0.8, flangeE: 3000, lugRoot: 1.4, lugCham: 0.5, zTol: 0.1, rTol: 0.1, // zTol, rTol: print variation allowed for, in height and in radius at the latch
   hookR: 88.0, hookW: 1.6, hookBite: 0.9, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
   tabA: 180, tabR: [75, 80], tabLen: 13.5, tabNubW: 2.4, tabNub: 1.0, tabCl: 0.25, tabSlot: 1.0,
-  latchBite: 1.8, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3,
+  latchBite: 1.8, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3, latchStop: 0.25, // latchStop: degrees past home where the stop sits (was 1: the top could turn on after its click)
   // modelled supports for the top (latch disc): a skin of support material on the underside wherever it's flatter than supA,
   // on a body of another filament; both stand on the bed and come out from below
   // per-layer heights for the top (round 3): every layer's height from the outer surface's slope there, so the step it leaves
@@ -57,6 +57,10 @@ export const DEFAULTS = {
   // takes more force than riding onto it. Both ends start latchRampLift above the lip's bump, so neither end catches.
   latchTip: 0.7, latchAng: 30, latchGap: 0.15, latchPre: 0.45, latchBump: 0.25, latchTopH: 2.0, latchRampIn: 6, latchRampOut: 2.5, latchRampLift: 0.2, discT: 1.0, discCl: 0.3,
   ringHold: 'snap', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
+  // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
+  // ringSeat: gap between the cone under the ring's ledge and the base's cone below it (0 = the ring sits on it, centred).
+  // snapPre: how far the base's groove sits below the bead once seated, so the fingers stay bent this much and hold the ring down.
+  ringSeat: 0, snapPre: 0.15,
   cupHold: 'spring', bayCl: 0.15, tolSpread: 0.3, leafT: 0.8, leafSlot: 1.0, springTravel: 0.5,
   mat: null, prt: null, infill: 0.15,
   // [name, g, x, y, z] in our frame; 'hol' / 'mod' take the holder's or module's position
@@ -351,10 +355,10 @@ export function make(M) {
         // on the top squeezes the disc's collar in and the top's rim out (both whole hoops). Gaps let the lugs drop in; a stop
         // ends the turn; a small bump just behind each locked lug clicks as the lug's tail passes it.
         const lipCS = (dz) => k(new CS([[[LT.rTip, J - 0.01], [LT.rS0 + 0.6, J - 0.01], [LT.rS0 + 0.6, LT.zl(LT.rS0 + 0.6) + dz], [LT.rTip, J + P.latchTip + dz]]], 'NonZero'));
-        const lip = k(lipCS(0).revolve(SEG * 2)), bump = k(lipCS(P.latchBump).revolve(SEG * 2)), parts = [], gaps2 = [];
+        const lip = k(lipCS(0).revolve(SEG * 2)), bump = k(lipCS(P.latchBump).revolve(SEG * 2)), parts = [], gaps2 = [], stopA = Math.max(0.1, P.latchStop == null ? 1 : P.latchStop) * D2R;
         LT.at.forEach((t) => { const g0 = t - LT.T - LT.lugW / 2 - LT.m, g1 = t - LT.T + LT.lugW / 2 + LT.m; gaps2.push(sector(g0, g1, LT.rTip - 1, LT.rS0 + 0.05, J - 1, LT.zTop + 0.15));
           parts.push(k(bump.intersect(sector(g1, t - LT.lugW / 2 - 0.2 * D2R, LT.rTip - 1, LT.rS0 + 1, J - 1, LT.zTop + 1))));
-          parts.push(sector(t + LT.lugW / 2 + LT.m, t + LT.lugW / 2 + LT.m + 4 * D2R, LT.rTip, LT.rS0 + 0.6, J, Math.min(LT.zTop + 0.4, J + 2.6))); });
+          parts.push(sector(t + LT.lugW / 2 + stopA, t + LT.lugW / 2 + stopA + 4 * D2R, LT.rTip, LT.rS0 + 0.6, J, Math.min(LT.zTop + 0.4, J + 2.6))); });
         // a 45 deg gusset in the corner over the lip's root, so the pocket's roof closes in on its own when the top prints (rim down)
         // instead of hanging flat; it stays a constant gap above the lugs' chamfered tops
         const zg = LT.zl(LT.rS0) + 0.3, wg = 1.7, gus = k(k(k(new CS([[[LT.rS0 + 0.5, zg - 0.5], [LT.rS0, zg], [LT.rS0 - wg, zg + wg], [LT.rS0 + 0.5, zg + wg]]], 'NonZero')).revolve(SEG * 2)).intersect(revolveCS(topCS)));
@@ -448,9 +452,13 @@ export function make(M) {
       base = k(MF.difference([solid, ...cutA]));
       // recess for the centre ring (and, with snap fingers, the groove their bead clicks into)
       const lw1 = ri - rL, bc = P.baseRingCl, rO2 = ro + bc, zRb = J - dB;
+      const sdS = bc * (1 + tA) - Math.max(0, P.ringSeat || 0), gdS = Math.max(0, P.snapPre || 0) > 0 || P.ringSeat === 0 ? bc + 0.1 + Math.max(0, P.snapPre || 0) : 0;
+      out.num.ringSeat = { seat: Math.max(0, P.ringSeat || 0), pre: Math.max(0, P.snapPre || 0), groove: gdS };
       const recPts = trapped
         ? [[rL - bc, J + 1], [rL - bc, zL0 - bc], [ri - bc, zL0 - bc - lw1], [ri - bc, zRb - bc], [rO2, zRb - bc], [rO2, J + 1]]
-        : [[rL - bc, J + 1], [rL - bc, zL0 - bc], [ri - bc, zL0 - bc - lw1 * tA], [ri - bc, J - zrB], [(ri - bc + rO2) / 2, J - zrB - tA * (rO2 - ri + bc) / 2], [rO2, J - zrB], [rO2, J - zgB - hbF], [rO2 + hbF, J - zgB], [rO2, J - zgB + hbF], [rO2, J + 1]];
+        // the cone under the ring's ledge is its seat: the same cone as the ledge's underside, ringSeat below it (it was 0.73 mm below).
+        // The groove sits gdS lower than the ring's bead: 0.4 mm takes up the clearance between their 45 deg faces, snapPre is squeeze.
+        : [[rL - bc, J + 1], [rL - bc, zL0 - bc + sdS], [ri - bc, zL0 - bc - lw1 * tA + sdS], [ri - bc, J - zrB], [(ri - bc + rO2) / 2, J - zrB - tA * (rO2 - ri + bc) / 2], [rO2, J - zrB], [rO2, J - zgB - gdS - hbF], [rO2 + hbF, J - zgB - gdS], [rO2, J - zgB - gdS + hbF], [rO2, J + 1]];
       base = k(MF.difference([base, k(k(new CS([recPts], 'NonZero')).revolve(SEG * 2))]));
       if (disc) {
         // slots for the disc's hooks: an entry (open) and, clockwise of it, a channel under a lip; the channel's end is the stop.
@@ -618,7 +626,10 @@ export function make(M) {
     // ---------- checks ----------
     const iv = (a, b2) => ivol(a, b2);
     const anyB = iv(U([hol, mod, usb, pcb]), base) > 0.05;
-    const vr = iv(ringP, U([base, top, hol, mod, usb])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
+    // the snap bead is meant to press on the base's groove when snapPre > 0 (that's what holds the ring down), so the clash check leaves the bead out
+    const ringChk = !trapped && P.snapPre > 0 ? k(MF.difference([ringP, k(MF.difference(cyl(ro + hbF + 1, J - zgB - hbF - 0.3, J - zgB + hbF + 0.3, 0, 0, SEG * 2), cyl(ro - 0.01, J - zgB - hbF - 1, J - zgB + hbF + 1, 0, 0, SEG * 2)))])) : ringP;
+    out.num.snapSqueeze = !trapped ? iv(ringP, base) : 0;
+    const vr = iv(ringChk, U([base, top, hol, mod, usb])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
     const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB ? iv(usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
     const zAt = (C, r) => { for (let i = 1; i < C.length; i++) { const a = C[i - 1], b2 = C[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) return a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); } return null; };
     if (2 * Rd > P.bed - 10) bad.push(`The top and base are Ø${(2 * Rd).toFixed(0)} mm, too wide for a ${P.bed} mm bed with room for a brim. Make the disk ${Math.floor((P.bed - 10) / 2)} or less in radius.`);
@@ -670,7 +681,7 @@ export function make(M) {
       const hArc = LT.N * P.hookArc * D2R * HK.hr2;
       ok.push(`Latch disc, no glue: a disc on the base's joint face from r ${LT.rIn.toFixed(1)} to r ${LT.rC1}, over the arm, flat on top (${P.discT} mm skin, ${P.latchTopH} mm at its hook band (r ${LT.rC0.toFixed(1)}–${LT.rF0}) and bore, ${P.discRibs} ribs). Under the band ${LT.N} hooks (${P.hookArc}° each at r ${HK.hr0}–${HK.hr2.toFixed(1)}, ${hArc.toFixed(0)} mm of catch) drop into slots in the base and turn ${P.hookTwist}° clockwise under ${P.hookLip}–${(P.hookLip + P.hookBite * HK.th).toFixed(1)} mm lips, to a stop, with ${P.hookZCl} mm of lift left. As it gets there a spring tab in the disc (${(P.tabLen * D2R * (P.tabR[0] + P.tabR[1]) / 2).toFixed(0)} mm long, at ${P.tabA}°, opposite the arm) clicks a ${P.tabNub} mm nub into a pocket in the base, so the disc can't turn back; lift the tab's end to release it (it stretches ${(tabStrain * 100).toFixed(1)}%). The disc goes on after the ring and board, and comes off before them. ${floorB.toFixed(2)} mm of base is left under the slots.`);
       ok.push(`Top on the disc: ${LT.N} lugs (${P.latchLugW}° each, ${P.latchBite} mm bite, ${arc.toFixed(0)} mm of catch, ${(arc / arc0).toFixed(1)}× the old ring lock's) on a spring flange: the disc's ${P.discT} mm skin alone for the last ${P.flangeL} mm to its edge, slit at each lug's ends. The top drops over the lugs through ${LT.N} gaps in a lip inside its solid rim (${P.latchTip} mm at its tip, its top rising outward at ${P.latchAng}°) and turns ${P.latchTwist}° clockwise. The lugs sit ${P.latchPre} mm lower than the lip's top, so the flange bends ${SPR.d[1].toFixed(2)} mm (${SPR.d[0].toFixed(2)}–${SPR.d[2].toFixed(2)} across ±${SPR.tol.toFixed(2)} mm of print variation (±${P.zTol} in height, ±${P.rTol} in radius) and the hooks' ${SPR.play[0].toFixed(2)}–${SPR.play[1].toFixed(2)} mm of lift) and presses the top onto the base with about ${SPR.F[1].toFixed(0)} N (${SPR.F[0].toFixed(0)}–${SPR.F[2].toFixed(0)} N; flange stretch ${(SPR.strain * 100).toFixed(2)}% at most, ${(SPR.strainClick * 100).toFixed(2)}% over the click). Each lug's tail drops off a ${P.latchBump} mm bump as it gets home: that's the click. A stop ends the turn. The sloped faces centre the top on the disc, and the hooks' sloped faces centre the disc on the base, once the flange is pressing. ${zRoom.toFixed(2)} mm over the flange under the shell. Turning torque about ${SPR.torque.toFixed(1)} N·m.`);
-      ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore, and snaps into the base with slotted fingers (${out.fingerLen.toFixed(1)} mm) and a ${P.snapB} mm bead. It comes out (with the board) through the latch disc's hole once the top is off.`);
+      ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore, and snaps into the base with slotted fingers (${out.fingerLen.toFixed(1)} mm) and a ${P.snapB} mm bead. ${P.ringSeat ? `It hangs ${P.ringSeat} mm above its seat in the base.` : `It sits on a cone in the base under its ledge, straight below the board's edge, which centres it`}${P.snapPre > 0 ? `${P.ringSeat ? ' T' : ', and t'}he fingers stay bent ${P.snapPre} mm once it's home, pulling it down onto that seat, so the ring, board and diffuser can't rattle.` : '.'} The diffuser twists out through the latch disc's hole; the ring and board come out once the disc is off (the arm is under it).`);
     } else {
     if (!lug) bad.push('The twist-lock lugs and their entry channels collide with the arm or the USB-C gap in the ring. Move the USB-C or narrow the lugs.');
     if (over < 1) bad.push(`Only ${Math.max(0, over).toFixed(1)} mm of the top is left over the lock ring's recess. Raise the blend or the slope, or thicken the top disk.`);
@@ -694,7 +705,7 @@ export function make(M) {
     if (trapped) ok.push(`Trapped ring: nothing has to flex. The ring sits in the base's recess and the top twist-locks onto a collar on the base, pinning the ring between them with ${P.roofCl} mm to spare. Any of the filaments will do for the ring, ABS-GF included.`);
     else {
       const eF = 1.5 * P.fingerT * P.snapB / Math.max(0.5, out.fingerLen) ** 2; out.num.fingerStrain = eF;
-      const msg = `Snap fingers: ${out.fingerLen.toFixed(1)} mm long, ${(+P.fingerT).toFixed(2)} mm thick, bead ${hbF.toFixed(2)} mm (${P.snapB} mm past the ${P.baseRingCl} mm clearance), so they bend ${P.snapB} mm and stretch ${pc(eF)} each time the ring clicks in.`;
+      const msg = `Snap fingers: ${out.fingerLen.toFixed(1)} mm long, ${(+P.fingerT).toFixed(2)} mm thick, bead ${hbF.toFixed(2)} mm (${P.snapB} mm past the ${P.baseRingCl} mm clearance), so they bend ${P.snapB} mm and stretch ${pc(eF)} each time the ring clicks in${P.snapPre > 0 ? `, and stay bent ${P.snapPre} mm (${pc(1.5 * P.fingerT * P.snapPre / Math.max(0.5, out.fingerLen) ** 2)}) while it's in` : ''}.`;
       if (eF > single('ring') / 100) bad.push(`${msg} ${mName('ring')} only takes about ${single('ring')}% before it cracks. Print the ring in PETG or PC, thin the fingers, make them longer (ring depth) or the bead smaller, or switch to the trapped ring.`);
       else if (eF > rep('ring') / 100) X.push(`${msg} That's fine once, but ${mName('ring')} is only good for about ${rep('ring')}% if you open the lamp often (to swap the cell). PETG or PC would be safer, or a smaller bead.`);
       else ok.push(`${msg} ${mName('ring')} takes about ${rep('ring')}% over and over, so it can be opened again and again.`);
