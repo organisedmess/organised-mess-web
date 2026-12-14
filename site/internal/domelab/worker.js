@@ -70,8 +70,12 @@ onmessage = async (e) => {
         const secA = S.top.intersect(G.wedge(-20, 20, P.diskR + 5, J - 5, o.apex + 5)); add('surface-top-sector-over-arm.stl', secA, 'DOMELAB test: 40 degree sector of the top over the arm. Rim down.', 'top', (p) => [p[0], p[1], p[2] - t.min[2]]);
         if (o.crownSup) add('top-crown-support-enforcer.stl', G.cyl(o.crownSup.r, o.crownSup.z0, o.crownSup.z1), 'DOMELAB: support enforcer under the crown. Load with the top or a sector as one object; set it to Support Enforcer.', 'top', (p) => [p[0], p[1], p[2] - t.min[2]]);
       }
-      if (S.clip) { const x0 = 40, tb = G.box(P.diskR + 10 - x0, 80, b.max[2] - b.min[2] + 10, (P.diskR + 10 + x0) / 2, 0, b.min[2] - 5), tsec = S.base.intersect(tb);
-        if (!tsec.isEmpty()) files.push({ name: 'domelab-base-test-section.stl', data: stl(tsec, 'DOMELAB base test section x 40 to the tip: sub-board, bezel, USB-C and FPC fit.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }
+      if (S.clip || S.bezel) { const x0 = 40, tb = G.box(P.diskR + 10 - x0, 80, b.max[2] - b.min[2] + 10, (P.diskR + 10 + x0) / 2, 0, b.min[2] - 5), tsec = S.base.intersect(tb);
+        if (!tsec.isEmpty()) files.push({ name: 'domelab-base-test-section.stl', data: stl(tsec, 'DOMELAB base test section x 40 to the tip: sub-board, screws, bezel, USB-C, FPC.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }
+      // screw holes (and nut pockets): keep supports out of them (support in there can't be got out)
+      if (o.screwZ && P.sub && P.sub.screw) { const Z = o.screwZ, sc = P.sub.screw, m = 0.25, x0 = Z.shaft[0] - m, x1 = sc.x + Z.hx + m, blk = [-1, 1].map((s2) => G.box(x1 - x0, 2 * (Z.hy + m), Z.zTop - (Z.zTip - m), (x0 + x1) / 2, s2 * sc.y, Z.zTip - m));
+        files.push({ name: 'domelab-base-screw-hole-support-blocker.stl', data: stl(blk[0].add(blk[1]), 'DOMELAB: support blocker for the two screw holes. Load with the base (or its test section) as one object; set it to Support Blocker.', F('base', (p) => [p[0], -p[1], b.max[2] - p[2]])) }); }
+      if (S.bezel) { const c = bb(S.bezel); files.push({ name: 'domelab-port-bezel.stl', data: stl(S.bezel, 'DOMELAB port bezel (cosmetic plate in front of the USB-C socket). Flat on the bed. Shrink-scaled.', F('ring', (p) => [-p[1], p[2], c.max[0] - p[0]])) }); }
       if (S.clip) { const c = bb(S.clip); files.push({ name: 'domelab-usb-clip.stl', data: stl(S.clip, 'DOMELAB USB-C clip and port bezel. Bezel face down. Shrink-scaled.', F('ring', (p) => [-p[1], p[2], c.max[0] - p[0]])) }); }
       if (S.cup) { const c = bb(S.cup); files.push({ name: 'domelab-diffuser-pc.stl', data: stl(S.cup, 'DOMELAB PC diffuser. Plate down. Shrink-scaled.', F('cup', (p) => [p[0], -p[1], c.max[2] - p[2]])) }); }
       postMessage({ id, type: 'stl', files }, files.map((f) => f.data.buffer));

@@ -11,13 +11,30 @@ export const DEFAULTS = {
   modX: 60.05, modY: 1.9, modRot: 90, modL: 20.5, modW: 15.4, modH: 2.5, antL: 4.55, // ESP32-S3-MINI-1, antenna end toward +y over the notch
   // parts on the back: [name, x0, x1, y0, y1, depth below the back face]
   back: [['Parts beside the holder', -5.7, 5.7, 11.1, 12.7, 0.9], ['Parts beside the holder', -5.7, 5.7, -12.7, -11.1, 0.9], ['Junction cluster', 40.6, 52.0, -11.3, 11.5, 1.3],
-    ['Regulator strip', 52.0, 70.3, -11.4, -9.2, 0.9], ['Boost cluster', 70.3, 77.8, -11.4, -7.6, 1.3], ['FPC connector J1', 70.4, 76.8, -4.6, 4.6, 2.1], ['R13', 79.0, 79.5, 8.1, 9.1, 0.5]],
+    ['Regulator strip', 52.0, 70.3, -11.4, -9.2, 0.9], ['Boost cluster', 32.5, 42.0, -20.4, -14.9, 1.3], ['FPC connector J1', 70.4, 76.8, -4.6, 4.6, 2.1], ['R13', 78.65, 79.15, 3.7, 4.7, 0.5]],
   // base pockets under them (spec: deepest part + 0.5)
   pockets: [['Parts beside the holder', -6.2, 6.2, 10.9, 13.2, 1.4], ['Parts beside the holder', -6.2, 6.2, -13.2, -10.9, 1.4], ['Junction cluster', 40.1, 52.5, -11.7, 12.0, 1.8],
-    ['ESP32 module', 51.9, 68.2, -8.9, 12.7, 3.0], ['Regulator strip', 51.5, 70.8, -11.7, -8.7, 1.4], ['Boost cluster', 69.8, 78.3, -11.7, -7.1, 1.8], ['R13', 78.5, 80.0, 7.6, 9.6, 1.0]],
+    ['ESP32 module', 51.9, 68.2, -8.9, 12.7, 3.0], ['Regulator strip', 51.5, 70.8, -11.7, -8.7, 1.4], ['Boost cluster', 32.0, 42.5, -20.9, -14.4, 1.8], ['R13', 78.4, 79.4, 3.3, 5.1, 1.0]],
   // USB-C sub-board under the arm tip, on a folded FPC from J1
-  sub: { x0: 69.7, x1: 86.8, w: 14.4, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
-    floor: 10.0, sup: 4.8, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, bezT: 0.48, bezLip: 0.5, bezW: 9.6, bezH: 4.0, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1 },
+  // Board v9 (14 Dec 2026): the sub-board is 21.6 wide, with a hole each side of the socket under an SMT standoff (Wuerth 9774045151R,
+  // M2.5 thread, 4.5 long) on the arm's back at (83, +-8). No screw shows outside: an M2 screw goes DOWN through each standoff (its M2.5
+  // thread is only a sleeve for it) from the arm's front, through the sub-board, into the base. Its head sits on the standoff's top,
+  // in the arm's 3.7 mm hole, under the latch disc. What it screws into is `fix`:
+  //   'insert' (default)  a brass heat-set insert (M2, insL long, insOD over its knurls) melted into a blind insHole hole in the
+  //                       shoulder, flush with its top. The sub-board sits on it, so the clamp is metal on metal. insWall is the
+  //                       least plastic the insert's maker asks for round it.
+  //   'direct'            the screw cuts its own thread in a blind `pilot` hole in the print. Fewest parts; good for a few goes.
+  //   'nut'               an M2 nut shut in the base: it goes down a shaft in the shoulder before the sub-board, then sideways
+  //                       under a roof to its place, dropping nutLip into a pocket. The pocket's walls stop it turning.
+  // screw: d/len/headD/headH the M2 screw; headRecess how far the standoff's top is below the arm's front; clr the hole in the base;
+  // nutAF/nutT the nut, nutCl its clearance, nutShaft the extra length of the shaft, nutRoof the base left between nut and sub-board
+  // (squeezed by the clamp), nutSag extra height where the slot's far side prints as a bridge; seatLow how far the shoulders sit below
+  // the sub-board before the screws pull the stack down (printed ceilings come out proud); relief how far the arm's seat is dropped
+  // between reliefX, so the clamp lands on the shoulders and the arm only bends a little over a long span to get there; headClr the
+  // room over the heads under the disc.
+  sub: { x0: 69.7, x1: 86.8, w: 21.6, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
+    floor: 10.0, sup: 5.0, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, bezT: 0.48, bezLip: 0.5, bezW: 9.6, bezH: 4.0, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1,
+    screw: { x: 83.0, y: 8.0, fix: 'insert', insHole: 3.2, insOD: 3.6, insL: 3.0, insWall: 1.3, pilot: 1.7, hole: 2.8, d: 2.0, len: 12, headD: 3.5, headH: 1.3, headRecess: 0.2, clr: 2.6, nutAF: 4.0, nutT: 1.6, nutCl: 0.15, nutSag: 0.3, nutLip: 0.4, nutShaft: 0.4, nutRoof: 1.3, seatLow: 0.15, tipRoom: 0.6, headClr: 0.3, armHole: 3.7, pilotD: 3.5, thread: 2.5, so: 5.1, soFil: 6.0, soClr: 6.6, relief: 0.4, reliefX: [62, 100] } },
   usbA: -30, usbW: 8.94, usbH: 3.26, usbD: 7.35,
   touchX0: 120.2,
   rings: [{ r: 0, n: 1 }, { r: 6.97, n: 6 }, { r: 13.94, n: 12 }, { r: 20.91, n: 18 }, { r: 27.89, n: 24 }, { r: 34.86, n: 30 }, { r: 44.9, n: 36 }],
@@ -65,7 +82,7 @@ export const DEFAULTS = {
   mat: null, prt: null, infill: 0.15,
   // [name, g, x, y, z] in our frame; 'hol' / 'mod' take the holder's or module's position
   ballastFill: true,
-  massParts: [['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Charger, boost, IMU and passives', 3, 58, 0, -2.2], ['USB-C sub-board, socket and FPC', 3.5, 78, 0, -8.5]],
+  massParts: [['2 screws, inserts and standoffs', 2, 83, 0, -6], ['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Charger, boost, IMU and passives', 3, 58, 0, -2.2], ['USB-C sub-board, socket and FPC', 3.5, 78, 0, -8.5]],
   usbMode: 'sub', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
   feet: false, footD: 10, footT: 1.2, footR: 6,
   ovhA: 55, // steepest overhang (deg from flat) the base's and ring's inner walls may have: printed with no support
@@ -233,7 +250,7 @@ export function make(M) {
     const urot = Math.atan2(ud[1], ud[0]) / D2R, mdotd = um[0] * ud[0] + um[1] * ud[1], reach = -mdotd + Math.sqrt(Math.max(0, mdotd * mdotd - (um[0] ** 2 + um[1] ** 2) + Rd * Rd));
     out.usbPt = SB ? null : { um, ud, urot, reach };
     // sub-board stack (v8): heights in our frame
-    const zBk = zb0, sb = SB ? { top: zBk - SB.top, bot: zBk - SB.top - SB.t, floor: zBk - SB.floor, slot1: zBk - SB.slotTop, slot0: zBk - SB.slotTop - SB.slotH, mouth: zBk - SB.mouth, yw: SB.w / 2 + SB.cl } : null;
+    const zBk = zb0, sb = SB ? { top: zBk - SB.top, bot: zBk - SB.top - SB.t, floor: zBk - SB.floor, slot1: zBk - SB.slotTop, slot0: zBk - SB.slotTop - SB.slotH, mouth: zBk - SB.mouth, yw: Math.max(SB.w / 2 + SB.cl, SB.screw ? SB.screw.y + SB.screw.soClr / 2 : 0) } : null;
     out.sb = sb;
     // twist-lock ring (old designer): it straddles the joint, carries the board on 3 screw tabs, twist-locks the top, snaps into the base
     const trapped = P.ringHold === 'trapped', spring = P.cupHold === 'spring';
@@ -407,7 +424,9 @@ export function make(M) {
         // blends the bowl into the disk: the sides fall away in gentle slopes and the back bridges into the bowl. The nose is a
         // short ellipsoid that ends just past the socket, so the port opens only round the plug. Meshed from the distance field.
         const xF = SB.x1 + SB.cl + SB.front, x0 = SB.push[0] - P.baseWall - 2, kb = P.podBlend, xb = 20, xn = SB.x1 + SB.cl + 1.6, ns = P.podNose, zc = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
-        const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0)) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
+        // with screws the keel keeps a wall's thickness under the two screw holes (blind, from above: nothing opens to the outside)
+        const scK = SB.screw ? Math.hypot(SB.screw.y + SB.screw.clr / 2, zc - (-SB.screw.headRecess - SB.screw.len - SB.screw.seatLow - SB.screw.tipRoom)) : 0;
+        const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0), scK) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
         const keelD = (x, y, z) => { const dx = x > xn ? (x - xn) * ns : x < xb ? xb - x : 0; return Math.hypot(dx, y, z - zc) - Rk; };
         const ylim = Rk + kb * 1.6 + 4, zLo = zb - 1, zHi = zDisk + 1.5; // down to the bowl's floor, so the blend into the bowl is never clipped
         const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
@@ -492,6 +511,23 @@ export function make(M) {
           keepIn.push(box(SB.x0 - SB.cl - SB.push[0] + 0.01, sb.yw - SB.push[1] + 0.01, sb.top - sb.floor + 0.01, (SB.push[0] + SB.x0 - SB.cl) / 2, s2 * (SB.push[1] + sb.yw) / 2, sb.floor - 0.01));
         });
         base = U([base, ...keepIn]);
+        if (SB.screw) {
+          // with screws the two supports are solid shoulders from the socket's trench (|y| sup) out to the cavity's sides, seatLow below
+          // the sub-board. Each has a blind hole for the screw, a pocket under it for the nut, and a shaft beside that (towards the
+          // lamp's middle) open to the shoulder's top: the nut drops down the shaft and slides under the roof. Nothing opens to the
+          // trench or the outside. The plastic between nut and sub-board (nutRoof) is squeezed, nothing is pulled.
+          const sc = SB.screw, fix = sc.fix || 'nut', zTop = sb.bot - sc.seatLow, zN1 = zTop - sc.nutRoof, zN0 = zN1 - sc.nutT - sc.nutCl - sc.nutSag - sc.nutLip, zTip = -sc.headRecess - sc.len - sc.seatLow - sc.tipRoom, cuts2 = [];
+          const rH = fix === 'insert' ? sc.insHole / 2 : sc.pilot / 2, hx = fix === 'nut' ? sc.nutAF * 0.5774 + sc.nutCl : rH, hy = fix === 'nut' ? sc.nutAF / 2 + sc.nutCl : rH, Ls = fix === 'nut' ? 2 * sc.nutAF * 0.5774 + sc.nutShaft : 0;
+          if (sc.seatLow > 0) cuts2.push(box(SB.x1 - (SB.x0 - SB.cl) + 0.04, 2 * sb.yw - 0.02, sc.seatLow + 0.02, (SB.x0 - SB.cl + SB.x1) / 2, 0, zTop));
+          [-1, 1].forEach((s2) => { const Y = s2 * sc.y;
+            if (fix === 'nut') cuts2.push(cyl(sc.clr / 2, zN1 - 0.01, sb.bot + 0.5, sc.x, Y, 48), box(2 * hx, 2 * hy, zN1 - zN0, sc.x, Y, zN0),
+              box(Ls + 0.02, 2 * hy, zTop + 0.05 - (zN0 + sc.nutLip), sc.x - hx - Ls / 2 + 0.01, Y, zN0 + sc.nutLip), box(sc.clr, 2 * hy, zN0 - zTip + 0.01, sc.x, Y, zTip));
+            // insert or direct: one plain blind hole from the shoulder's top, nothing else
+            else cuts2.push(cyl(rH, zTip, sb.bot + 0.5, sc.x, Y, 48)); });
+          if (sc.relief > 0) cuts2.push(box(sc.reliefX[1] - sc.reliefX[0], P.armW + 2 * P.clr + 0.02, sc.relief + 0.01, (sc.reliefX[0] + sc.reliefX[1]) / 2, 0, zb0 - sc.relief));
+          base = k(MF.difference([base, ...cuts2]));
+          out.screwZ = { fix, zTop, zN0, zN1, zTip, hx, hy, shaft: [sc.x - hx - Ls, sc.x - hx], wall: sc.y - hy - SB.sup };
+        }
       } else {
       // USB-C receptacle slot, and the plug notch through the rim if it is near the edge
       const zc = zb0 - P.usbH / 2, c2 = P.usbCl;
@@ -600,25 +636,44 @@ export function make(M) {
     const hol = box(P.holL, P.holW, P.holH, P.holX, P.holY, zb0 - P.holH, P.holRot);
     const mod0 = box(P.modL, P.modW, P.modH, P.modX, P.modY, zb0 - P.modH, P.modRot);
     const backM = (P.back || []).map(([, x0, x1, y0, y1, d]) => box(x1 - x0, y1 - y0, d, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d));
-    const mod = U([mod0, ...backM]);
+    let mod = U([mod0, ...backM]);
     let usb, clip = null, subParts = null, bezel = null;
     if (SB) {
       const [jx0, jx1, jw, jh] = SB.j2, [sx0, sx1, sy0, sy1, sh] = SB.small;
       subParts = { board: box(SB.x1 - SB.x0, SB.w, SB.t, (SB.x0 + SB.x1) / 2, 0, sb.bot), j2: box(jx1 - jx0, jw, jh, (jx0 + jx1) / 2, 0, sb.top),
         sock: box(SB.x1 + 0.02 - SB.sockX0, SB.sockW, SB.sockH, (SB.sockX0 + SB.x1 + 0.02) / 2, 0, sb.bot - SB.sockH), small: box(sx1 - sx0, sy1 - sy0, sh, (sx0 + sx1) / 2, (sy0 + sy1) / 2, sb.bot - sh) };
       usb = U(Object.values(subParts));
+      let screws = null;
+      if (SB.screw) { const sc = SB.screw, fix = sc.fix || 'nut', zH0 = -sc.headRecess, zTop = sb.bot - sc.seatLow, zN1 = zTop - sc.nutRoof - sc.nutCl, so = [], heads = [], sw = [], hc = [];
+        const grip = fix === 'nut' ? [zN1 - sc.nutT, zN1] : fix === 'insert' ? [zTop - sc.insL, zTop] : [zH0 - sc.len, zTop];
+        [-1, 1].forEach((s2) => { const X = sc.x, Y = s2 * sc.y;
+          // standoff: body, solder fillet and the pilot in the arm's hole, with its threaded bore open right through
+          so.push(k(MF.difference([U([cyl(sc.so / 2, sb.top, zb0, X, Y, 48), cyl(sc.soFil / 2, zb0 - 0.4, zb0, X, Y, 48), cyl(sc.pilotD / 2, zb0 - 0.01, zH0, X, Y, 48)]), cyl(sc.thread / 2 + 0.01, sb.top - 1, zH0 + 1, X, Y, 32)])));
+          heads.push(cyl(sc.headD / 2, zH0, zH0 + sc.headH, X, Y, 48)); sw.push(cyl(sc.d / 2, zH0 - sc.len, zH0 + 0.01, X, Y, 32));
+          if (fix === 'nut') sw.push(k(k(MF.cylinder(sc.nutT, sc.nutAF * 0.5774, sc.nutAF * 0.5774, 6)).translate(X, Y, zN1 - sc.nutT)));
+          else if (fix === 'insert') sw.push(cyl(sc.insHole / 2 - 0.005, grip[0], grip[1], X, Y, 48)); // the insert, drawn at its hole's size
+          hc.push(cyl(sc.headD / 2 + 0.6, zH0 - 0.6, zH0 + sc.headH + sc.headClr, X, Y, 48)); });
+        mod = U([mod, ...so]); screws = U([...heads, ...sw]);
+        out.screws = { zH0, zHeadTop: zH0 + sc.headH, zTip: zH0 - sc.len, fix, zNut: grip, so: U(so), heads: U(heads), headClear: U(hc), solid: screws };
+        subParts.board = k(MF.difference([subParts.board, ...[-1, 1].map((s2) => cyl(sc.hole / 2, sb.bot - 1, sb.top + 1, sc.x, s2 * sc.y, 32))])); usb = U([...Object.values(subParts), screws]); }
       // hold-down clip: two rails on the sub-board's top face at |y| clipY..w/2, joined by a plate just under the arm's back face
       const [cx0, cx1] = SB.clipX, zt = zb0 - SB.clipCl, zp = zt - SB.clipT, hw = SB.w / 2;
-      clip = U([box(cx1 - cx0, 2 * hw, SB.clipT, (cx0 + cx1) / 2, 0, zp), ...[-1, 1].map((s2) => box(cx1 - cx0, hw - SB.clipY, zp - sb.top + 0.01, (cx0 + cx1) / 2, s2 * (hw + SB.clipY) / 2, sb.top))]);
+      if (!SB.screw) clip = U([box(cx1 - cx0, 2 * hw, SB.clipT, (cx0 + cx1) / 2, 0, zp), ...[-1, 1].map((s2) => box(cx1 - cx0, hw - SB.clipY, zp - sb.top + 0.01, (cx0 + cx1) / 2, s2 * (hw + SB.clipY) / 2, sb.top))]);
       // port bezel: a thin plate at the socket's face with a USB-C-shaped (stadium) opening, so only the socket shows
       if (out.bez) { const b2 = out.bez, sw = SB.bezW / 2, sh = SB.bezH / 2;
         const opening = k(k(k(off(off(k(CS.square([2 * sh, 2 * sw], true)), -sh + 0.01), sh - 0.01).extrude(SB.bezT + 2)).rotate(0, 90, 0)).translate(b2.x0 - 1, 0, sb.mouth));
         const lower = rrx(b2.x0, b2.x0 + SB.bezT, b2.hy - 0.12, b2.hz - 0.12, 1.1 + SB.bezLip, sb.mouth), upper = box(SB.bezT, 2 * (sb.yw - 0.15), zb0 - SB.clipCl - (sb.floor + 0.5), b2.x0 + SB.bezT / 2, 0, sb.floor + 0.5);
+        // with screws there is no clip: the bezel is a plate on its own, dropped in front of the socket before the board goes in
+        if (SB.screw) bezel = k(MF.difference(U([lower, upper]), opening));
         // one small part: the clip on the sub-board's top face and the bezel in front of it, joined over the sub-board's front edge
-        clip = U([clip, box(b2.x0 + 0.01 - SB.clipX[1], 2 * (SB.w / 2), SB.clipT, (b2.x0 + 0.01 + SB.clipX[1]) / 2, 0, zb0 - SB.clipCl - SB.clipT),
+        else clip = U([clip, box(b2.x0 + 0.01 - SB.clipX[1], 2 * (SB.w / 2), SB.clipT, (b2.x0 + 0.01 + SB.clipX[1]) / 2, 0, zb0 - SB.clipCl - SB.clipT),
           ...[-1, 1].map((s2) => box(b2.x0 + 0.01 - SB.clipX[1], SB.w / 2 - SB.clipY, zb0 - SB.clipCl - sb.top, (b2.x0 + 0.01 + SB.clipX[1]) / 2, s2 * (SB.w / 2 + SB.clipY) / 2, sb.top)), k(MF.difference(U([lower, upper]), opening))]); }
     } else usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
-    const pcb = ext(B, zb0, 0);
+    const pcb = out.screws && P.usbMode === 'sub' ? k(MF.difference([ext(B, zb0, 0), ...[-1, 1].map((s2) => cyl(P.sub.screw.armHole / 2, zb0 - 1, 1, P.sub.screw.x, s2 * P.sub.screw.y, 48))])) : ext(B, zb0, 0);
+    // the latch disc turns hookTwist over the arm: clear the two screw heads through that whole turn (they sit under its skin)
+    if (discP && out.screws && P.usbMode === 'sub') { const sc = P.sub.screw, rr = Math.hypot(sc.x, sc.y), a0 = Math.atan2(sc.y, sc.x), m = sc.headD / 2 + 0.6, tw = P.hookTwist * D2R;
+      const carve = U([sector(-a0 - tw, a0, rr - m, rr + m, -sc.headRecess - 0.6, out.screws.zHeadTop + sc.headClr), k(out.screws.headClear.rotate(0, 0, -P.hookTwist)), out.screws.headClear]);
+      out.headCarve = k(discP.intersect(carve)).volume(); discP = k(MF.difference([discP, carve])); out.discNoNub = k(MF.difference([out.discNoNub, carve])); }
     const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
     top = clean(top); base = clean(base); cup = clean(cup); ringP = clean(ringP); discP = clean(discP);
     out.solids = { top, base, cup, ring: ringP, disc: discP, supSkin: out.sup ? out.sup.skin : null, supBody: out.sup ? out.sup.body : null, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post) };
@@ -630,7 +685,7 @@ export function make(M) {
     const ringChk = !trapped && P.snapPre > 0 ? k(MF.difference([ringP, k(MF.difference(cyl(ro + hbF + 1, J - zgB - hbF - 0.3, J - zgB + hbF + 0.3, 0, 0, SEG * 2), cyl(ro - 0.01, J - zgB - hbF - 1, J - zgB + hbF + 1, 0, 0, SEG * 2)))])) : ringP;
     out.num.snapSqueeze = !trapped ? iv(ringP, base) : 0;
     const vr = iv(ringChk, U([base, top, hol, mod, usb])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
-    const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB ? iv(usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
+    const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB ? iv(out.screws && out.screws.fix === 'direct' ? k(MF.difference([usb, out.screws.solid])) : usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
     const zAt = (C, r) => { for (let i = 1; i < C.length; i++) { const a = C[i - 1], b2 = C[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) return a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); } return null; };
     if (2 * Rd > P.bed - 10) bad.push(`The top and base are Ø${(2 * Rd).toFixed(0)} mm, too wide for a ${P.bed} mm bed with room for a brim. Make the disk ${Math.floor((P.bed - 10) / 2)} or less in radius.`);
     if (P.domeR <= P.bowlR) X.push(`The top dome (radius ${P.domeR}) is no bigger than the base's bowl (${P.bowlR}); make the dome wider so the lamp reads top-heavy.`);
@@ -701,7 +756,7 @@ export function make(M) {
     const pr = P.prt || {}, mt = P.mat || {}, nz = (k2) => (pr[k2] && pr[k2].n) || 0.8, lwP = (k2) => (pr[k2] && pr[k2].lw) || 0.82, lh = (k2) => (pr[k2] && pr[k2].h) || 0.24;
     const mName = (k2) => (mt[k2] && mt[k2].name) || 'this material', rep = (k2) => (mt[k2] && mt[k2].rep) || 2, single = (k2) => (mt[k2] && mt[k2].strain) || 3;
     const pc = (v) => (v * 100).toFixed(1) + '%';
-    ok.push(`No screws: the board drops into the centre ring onto a ${P.ledgeW} mm ledge, keyed by the arm in the ring's gap, and the PC diffuser twisted in above it holds it down. The standoffs and peg holes aren't needed. Keep the PCB's edge clear of parts: on the front from r ${out.keepout.front[0].toFixed(1)} and on the back from r ${out.keepout.back[0].toFixed(1)} out to the edge.`);
+    ok.push(`${SB && SB.screw ? 'No screws in the circle' : 'No screws'}: the board drops into the centre ring onto a ${P.ledgeW} mm ledge, keyed by the arm in the ring's gap, and the PC diffuser twisted in above it holds it down. ${SB && SB.screw ? 'The circle has no standoffs or peg holes; the two standoffs are on the arm.' : "The standoffs and peg holes aren't needed."} Keep the PCB's edge clear of parts: on the front from r ${out.keepout.front[0].toFixed(1)} and on the back from r ${out.keepout.back[0].toFixed(1)} out to the edge.`);
     if (trapped) ok.push(`Trapped ring: nothing has to flex. The ring sits in the base's recess and the top twist-locks onto a collar on the base, pinning the ring between them with ${P.roofCl} mm to spare. Any of the filaments will do for the ring, ABS-GF included.`);
     else {
       const eF = 1.5 * P.fingerT * P.snapB / Math.max(0.5, out.fingerLen) ** 2; out.num.fingerStrain = eF;
@@ -784,9 +839,28 @@ export function make(M) {
       if (vpl > 0.05) bad.push(`A USB-C plug can't seat: its overmould (${SB.plugW} × ${SB.plugH} mm) hits the base on the way in (${vpl.toFixed(1)} mm³).`);
       else ok.push(`USB-C: the socket's on the sub-board in a small pod under the arm (${(out.chin.xF - out.chin.x0).toFixed(0)} mm long, ${out.chin.depth.toFixed(1)} mm below the rim), mouth facing out along the arm. Only a ${SB.slotW} × ${SB.slotH} mm slot in the pod's end shows it; the rest of the rim's underside is flat, and a plug (overmould up to ${SB.plugW} × ${SB.plugH}) slides in under the rim, ${deep.toFixed(1)} mm in from its edge, with ${(zDisk - (sb.mouth + SB.plugH / 2)).toFixed(1)} mm to spare above it.`);
       const vc = clip ? iv(clip, U([base, pcb, usb, mod])) : 0, gc = clip ? clip.minGap(pcb, 1) : 0;
-      if (vc > 0.05) bad.push(`The sub-board clip hits the board, the sub-board or the base (${vc.toFixed(1)} mm³).`);
+      if (SB.screw) {
+        // screws: enough thread caught, heads clear under the disc, nothing fouling, and nothing opening to the outside
+        const sc = SB.screw, Q = out.screws, Z = out.screwZ, fix = Z.fix, tipC = Q.zTip - sc.seatLow, past = Q.zNut[0] - tipC, room = tipC - Z.zTip, eng = Math.max(0, Q.zNut[1] - Math.max(Q.zNut[0], tipC));
+        const hard = fix === 'direct' ? k(Q.solid.intersect(box(400, 400, 40, 0, 0, Z.zTop + 0.01))) : Q.solid; // direct: the thread is meant to bite the pilot hole
+        const vs = iv(U([Q.so, hard]), U([base, pcb])), vb = bezel ? iv(bezel, U([base, pcb, usb, mod])) : 0, vd = discP ? iv(Q.heads, discP) + iv(Q.heads, k(discP.rotate(0, 0, P.hookTwist))) : 0;
+        const gd = discP ? Q.heads.minGap(discP, 3) : 9, under = out.chin ? Z.zTip - out.chin.z : 9, need = fix === 'nut' ? sc.nutT : fix === 'insert' ? Math.min(sc.insL, 2.0) : 3.5, caught = eng >= need - 1e-6 && (fix !== 'nut' || past >= 0.3);
+        out.num.screw = { fix, past, eng, room, clash: vs, headGap: gd, headTop: Q.zHeadTop, underHole: under, wall: Z.wall, carve: out.headCarve || 0 };
+        if (vs > 0.05) bad.push(`The screws, ${fix === 'nut' ? 'nuts' : fix === 'insert' ? 'inserts' : 'heads'} or standoffs hit the base or the board (${vs.toFixed(1)} mm³).`);
+        if (vd > 0.01) bad.push(`The latch disc hits the screw heads as it goes on or turns (${vd.toFixed(2)} mm³).`);
+        if (vb > 0.05) bad.push(`The port bezel hits the board, the sub-board or the base (${vb.toFixed(1)} mm³).`);
+        if (!caught) bad.push(fix === 'nut' ? `The M${sc.d} × ${sc.len} screws don't reach through their nuts (${past.toFixed(1)} mm past; they need 0.3). Use a longer screw.` : `The M${sc.d} × ${sc.len} screws only catch ${eng.toFixed(1)} mm of thread (they need ${need.toFixed(1)}). Use a longer screw.`);
+        if (room < 0.2) bad.push(`The M${sc.d} × ${sc.len} screws would bottom in their holes (${room.toFixed(1)} mm of room).`);
+        if (under < P.baseWall * 0.7) X.push(`Only ${under.toFixed(1)} mm of base is left under the screw holes.`);
+        if (fix === 'nut' && Z.wall < 0.8) X.push(`Only ${Z.wall.toFixed(2)} mm of wall is left between the nut slots and the socket's trench.`);
+        if (fix === 'insert' && Z.wall < sc.insWall - 1e-6) X.push(`Only ${Z.wall.toFixed(2)} mm of plastic is left between the insert holes and the socket's trench (their maker asks for ${sc.insWall}).`);
+        const how = fix === 'insert' ? `into a brass heat-set insert (M${sc.d} × ${sc.insL}, Ø${sc.insOD}) melted into a blind Ø${sc.insHole} hole in the shoulder, flush with its top, catching ${eng.toFixed(1)} mm of thread. The sub-board sits on the inserts, so the clamp is metal on metal: head, standoff, sub-board, insert. ${Z.wall.toFixed(1)} mm of plastic is left between each hole and the socket's trench (the insert's maker asks for ${sc.insWall})`
+          : fix === 'direct' ? `straight into a blind Ø${sc.pilot} hole in the shoulder, cutting its own thread, ${eng.toFixed(1)} mm deep. No insert and no nut; the thread in the print is good for a few goes, and the hole will want opening up with a 1.6 mm drill after printing on a 0.8 mm nozzle`
+          : `into an M${sc.d} nut in the base, ${past.toFixed(1)} mm past the nut. Each nut goes in from above before the sub-board: down a shaft in the shoulder (x ${Z.shaft[0].toFixed(1)}–${Z.shaft[1].toFixed(1)}), then ${(Z.shaft[1] - Z.shaft[0]).toFixed(0)} mm sideways under a ${sc.nutRoof} mm roof, where it drops ${sc.nutLip} mm into its pocket and stays; the pocket's walls stop it turning. The sub-board covers the shafts, with ${Z.wall.toFixed(2)} mm of wall between the nuts and the socket's trench`;
+        if (vs <= 0.05 && vd <= 0.01 && caught && room >= 0.2) ok.push(`Two hidden screws hold the USB-C sub-board and the arm (board v9), and nothing shows outside. An M${sc.d} × ${sc.len} button-head screw goes down through each standoff on the arm (x ${sc.x}, y ±${sc.y}; the standoff's M${sc.thread} thread is only a sleeve), through the sub-board, ${how}. The head sits on the standoff's top in the arm's ${sc.armHole} mm hole and ends ${Q.zHeadTop.toFixed(1)} mm above the arm, ${gd.toFixed(2)} mm clear under the latch disc through its whole turn. The sub-board (${SB.w} mm wide) sits on two solid shoulders from ${SB.sup} mm either side of the socket, set ${sc.seatLow} mm low so the screws pull the stack down, and the arm's seat is ${sc.relief} mm lower from x ${sc.reliefX[0]} to ${sc.reliefX[1]}. The holes are blind, with ${under.toFixed(1)} mm of base under them. Stops behind the sub-board and the wall in front back the screws up. The port bezel (a ${SB.bezT} mm plate with a USB-C-shaped opening) is a loose cosmetic plate.`);
+      } else if (vc > 0.05) bad.push(`The sub-board clip hits the board, the sub-board or the base (${vc.toFixed(1)} mm³).`);
       else ok.push(`Sub-board held with no screws: it sits on two ledges under its long edges (|y| ${SB.sup} to ${(SB.w / 2).toFixed(1)}, clear of the socket), stops behind its back end take the plug going in (clear of the FPC fold), and the corners beside the port slot take it coming out. A small USB-C clip sits on its top face ${gc.toFixed(2)} mm under the arm, so the arm keeps it down, and its front is the port bezel: a 0.48 mm plate with a USB-C-shaped opening, so only the socket shows. One part; print it with the ring.`);
-      const fold = box(SB.fold[1] - SB.fold[0], 2 * SB.fold[2], zb0 - sb.top, (SB.fold[0] + SB.fold[1]) / 2, 0, sb.top), vf = iv(fold, U([base, clip]));
+      const fold = box(SB.fold[1] - SB.fold[0], 2 * SB.fold[2], zb0 - sb.top, (SB.fold[0] + SB.fold[1]) / 2, 0, sb.top), vf = iv(fold, clip ? U([base, clip]) : base);
       if (vf > 0.05) bad.push(`The FPC fold space (x ${SB.fold[0]} to ${SB.fold[1]}) has plastic in it (${vf.toFixed(1)} mm³).`);
     } else if (reach >= 15) bad.push(P.usbMode === 'arm' ? `The USB-C on the arm's edge (x = ${P.usbX}) faces sideways into the rim and ends up ${reach.toFixed(0)} mm inside it, so no plug can reach it. With the arm hidden in the rim, only the arm tip reaches the rim edge.` : `The USB-C on the board's circle edge (${P.usbA}°) ends up ${reach.toFixed(0)} mm inside the rim, so no plug can reach it.`);
     else if (reach > 1.5) X.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge; the plug goes into a ${P.plugW} × ${P.plugH} mm notch, which takes most cables but not a chunky overmold.`);

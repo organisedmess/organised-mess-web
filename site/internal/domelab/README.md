@@ -15,6 +15,27 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Board v9: two hidden screws for the USB-C sub-board and the arm (14 Dec 2026).** The board spec ("Lamp v8 shell spec for DOMELAB",
+updated for v9) puts two SMT standoffs (M2.5 thread, 4.5 long) on the arm's back at (83, ±8) and widens the sub-board to 21.6 mm with a
+hole under each. No screw may show outside, so the screws go in from above, not from under the keel (`sub.screw` in `geom.js`):
+- an M2 × 12 button-head screw (ISO 7380, head Ø3.5 × 1.3) goes down through each standoff, which is only a sleeve for it (an M2 screw
+  passes an M2.5 thread), through the sub-board, into the base. The head sits on the standoff's top inside the arm's Ø3.7 hole and ends
+  1.1 mm above the arm; the latch disc has an arc pocket under its skin that clears both heads through its 22° turn;
+- what the screw goes into is `sub.screw.fix`, also a selector on the page:
+  - `insert` (default): a brass heat-set insert (M2 × 3, Ø3.5–3.6) melted into a blind Ø3.2 hole in each shoulder, flush with its top.
+    The sub-board sits on the inserts, so the clamp is metal on metal. 1.4 mm of plastic to the socket's trench (the maker asks 1.3);
+  - `direct`: the screw cuts its own thread in a blind Ø1.7 hole. On a 0.8 mm nozzle the hole needs opening with a 1.6 mm drill;
+  - `nut`: an M2 nut goes down a shaft in the shoulder and slides under a 1.3 mm roof into a pocket whose walls stop it turning;
+- the sub-board's cavity is ±11.3 wide, and the two edge ledges are solid shoulders from 5 mm either side of the socket out to the
+  cavity's walls. They are 0.15 mm low and the arm's seat is 0.4 mm lower from x 62 to 100, so the screws pull the stack down a little
+  instead of a proud printed ceiling pushing the arm up into the disc;
+- nothing opens to the trench, the port or the outside; the holes are blind with 5 mm of base under them;
+- no clip; the push stops behind the sub-board stay; the port bezel is a loose plate (`domelab-port-bezel.stl`) that also hides the
+  standoffs from the port. The keel is 15.0 mm below the rim. The export adds `domelab-base-screw-hole-support-blocker.stl`.
+A first version (not released) had M2.5 × 8 screws coming up from wells under the keel; the wells showed from below.
+The boost cluster and R13 pockets moved to their v9 places. Saved settings take the v9 board once (`boardRev: 9`). Not proven: that the
+standoff's bore is open at the end soldered into the arm (check one with an M2 screw before soldering).
+
 **Latch tabs (13 Dec 2026, after the first disc and top-latch-ring print).** The lugs' ends were 4 steps of 0.2 mm each, which
 printed as visible terraces. They are now smooth ramps (smoothstep, built from slices rising under 0.03 mm, finer than a layer):
 the leading end, which meets the lip as the top turns on, over `latchRampIn` (6°, about 7° steep); the tail over `latchRampOut`
