@@ -15,6 +15,24 @@ lib/           Manifold 3.5.5 (manifold-3d, Apache-2.0) with its WASM inlined as
 ```
 three.js and OrbitControls are imported from `../gridlab/lib/` so both tools run on one copy.
 
+**Board v23, the carrier and the oil ring (17 Dec 2026).** The model now follows board v23 (22 mm arm, every part on the back from the
+board's own part list, `BACK_V23`), with no USB-C, FPC or screws. The base is the short-sweep curve (`baseMode: 'sweep'`), the top's
+outside is A2 (`domeFinish: 'bands'`, flat rim), and the base holds a charging coil and an oil ring (a 12 x 8 mm tube with steel balls in
+silicone oil). How it locks, all clockwise, no screws, no glue:
+1. the oil ring lies in its groove on soft strips;
+2. **diffuser to carrier** (30 deg): board, cell, coil, carrier and diffuser become one unit. The carrier is the old centre ring with a
+   flange that closes the groove over the oil ring. The snap fingers are gone: their groove would have left 0.6 mm to the oil ring's;
+3. the unit drops into the base: the cone under the board's edge centres it, the arm in its pocket stops it turning;
+4. **latch disc to base** (22 deg, spring tab clicks): two sets of 4 hooks, r 88 as before and a new set at r 70.6 (`hook2R`). The carrier
+   stands `press` (0.6 mm) proud of the joint, so the disc's bore bends up over it and holds everything inside down (`pressSpring`,
+   axisymmetric plate bending). Without the middle hooks that press would be about 1 N instead of about 31 N;
+5. **top to disc** (30 deg, click), unchanged.
+The ring's ledge is left out beside the motion sensor (its corner reaches r 49.4) and cut back behind the coil's solder pads. The foam and
+pad forces (`foamF`, `padF`) are assumptions. `ringHold: 'snap'` and `'trapped'` still build, without the oil ring. The base now needs
+support in two places (`domelab-base-support-enforcer.stl`). The top's modelled supports here are still round 4's: print the top from the
+Bambu project. Saved settings take all this once (`boardRev: 23`). On the page: a Locks window (steps, close-up section), See-through, and
+Upside down (lean from `leanOf`, estimated weights). Nothing here has been printed.
+
 **Board v9: two hidden screws for the USB-C sub-board and the arm (14 Dec 2026).** The board spec ("Lamp v8 shell spec for DOMELAB",
 updated for v9) puts two SMT standoffs (M2.5 thread, 4.5 long) on the arm's back at (83, ±8) and widens the sub-board to 21.6 mm with a
 hole under each. No screw may show outside, so the screws go in from above, not from under the keel (`sub.screw` in `geom.js`):
@@ -102,7 +120,7 @@ The STL zip carries the settings and a README with the chosen filaments.
 - Diffuser clamp: **spring** (the bayonet roof over each locked lug is a thin bridge that flexes; strain 16·t·δ/L²) or **ramp**
   (rigid; needs the squeeze to survive the tolerance spread).
 
-## Board: v8 (10 Dec 2026)
+## Board: v8 (10 Dec 2026, replaced by v23 above)
 
 From the doc "Lamp v8 shell spec for DOMELAB". Its KiCad frame has y flipped and z from the back face; here y = −y(KiCad) and
 z = 0 is the LED face (back face at −1.6).
