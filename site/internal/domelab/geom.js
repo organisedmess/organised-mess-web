@@ -1,27 +1,61 @@
 // Lamp shell geometry for the lamp board (100 mm circle + arm). Units mm.
 // Frame: x along the arm, y to its left seen from the LED side, z up, z = 0 is the board's top (LED) face.
 // The v8 spec ("Lamp v8 shell spec for DOMELAB", 10 Dec 2026) uses the KiCad frame: its y is our −y and its z is ours + 1.6.
+// every part on the back of board v23 (17 Dec 2026) except the ESP32: { circuit: [[x0, x1, y0, y1, height], ...] }, in this file's frame
+export const BACK_V23 = {
+  '3.3 V regulator': [[45.68,46.48,5.05,6.65,0.8],[45.72,47.72,1.85,3.85,0.75],[48.37,48.87,1.94,2.94,0.5]],
+  '5 V boost': [[39.84,40.64,-11.99,-10.38,0.8],[39.84,40.64,-8.92,-7.32,0.8],[40.09,41.14,-6.29,-5.76,0.35],[40.09,41.14,-5.2,-4.65,0.35],[41.74,43.74,-13.57,-11.07,1.2],[41.94,43.54,-9.93,-9.12,0.8],[41.94,43.54,-8.07,-6.88,0.6],[43.19,44.19,-5.88,-5.38,0.5],[44.54,45.34,-14.18,-12.57,0.8]],
+  'Battery fuse and guard': [[44.43,46.03,-2.5,0.7,1.0],[46.8,49.7,-4.28,-2.98,1.1],[48.89,49.44,-1.14,-0.09,0.35]],
+  'Battery protection': [[39.97,41.53,9.04,10.6,0.75],[40.23,41.27,6.78,7.32,0.35],[40.23,41.27,11.48,12.02,0.35],[40.25,41.25,7.82,8.32,0.5],[42.5,44.5,5.85,7.85,0.75],[42.5,44.5,8.5,10.5,0.75]],
+  'Battery voltage sense': [[50.81,51.35,-4.27,-3.22,0.35],[50.81,51.35,-2.19,-1.14,0.35],[50.85,51.35,-0.13,0.87,0.5]],
+  'Charger': [[47.37,48.47,-8.86,-7.26,0.5],[47.72,48.72,-10.21,-9.71,0.5],[47.72,48.72,-6.41,-5.91,0.5],[49.72,50.52,-8.46,-6.86,0.8]],
+  'Input switch': [[26.0,27.05,-17.39,-16.86,0.35],[26.0,27.05,-16.45,-15.91,0.35],[26.0,27.05,-15.49,-14.96,0.35],[26.0,27.05,-14.54,-14.01,0.35],[26.0,27.05,-13.59,-13.05,0.35],[26.0,27.05,-12.64,-12.11,0.35],[27.83,28.83,-11.65,-11.15,0.5],[27.98,28.48,-17.68,-16.68,0.5],[28.38,30.88,-15.53,-13.53,0.9],[29.95,31.55,-17.23,-16.44,0.8],[30.51,31.05,-12.53,-11.48,0.35],[31.66,32.2,-13.16,-12.11,0.35],[31.67,32.17,-15.15,-14.15,0.5]],
+  'LED data level shifter': [[22.12,24.12,-13.93,-12.68,1.0],[24.75,25.25,-13.39,-12.39,0.5]],
+  'LED power switch': [[33.11,33.91,-13.58,-11.98,0.8],[33.37,34.17,-18.35,-16.75,0.8],[33.45,35.05,-15.57,-14.77,0.8],[34.79,35.79,-14.1,-13.6,0.5],[34.99,36.04,-13.12,-12.58,0.35],[35.01,35.81,-18.35,-16.75,0.8],[35.9,36.95,-11.9,-11.37,0.35],[36.64,37.44,-17.93,-16.33,0.8],[37.19,38.39,-15.25,-13.15,0.6],[37.69,38.23,-12.4,-11.35,0.35],[39.79,40.79,-14.2,-13.7,0.5]],
+  'Motion sensor': [[41.27,42.32,12.83,13.37,0.35],[43.33,44.38,12.83,13.37,0.35],[45.35,47.85,9.25,12.25,0.86],[45.4,46.4,12.85,13.35,0.5],[45.7,46.7,8.05,8.55,0.5]],
+  'Processor': [[50.1,51.15,3.96,4.5,0.35],[50.14,51.14,2.85,3.35,0.5],[67.68,68.22,-8.72,-7.67,0.35],[67.7,68.2,1.6,2.6,0.5]],
+  'Temperature sensors': [[31.6,33.2,11.24,12.06,0.8],[34.8,36.4,11.24,12.06,0.8],[37.83,38.37,10.92,11.97,0.35]],
+  'Wireless receiver': [[19.78,20.83,-30.73,-30.2,0.35],[20.97,22.57,-27.51,-26.71,0.8],[21.18,23.18,-23.94,-22.69,1.25],[21.18,23.18,-21.84,-20.59,1.25],[21.78,22.83,-30.73,-30.2,0.35],[21.88,22.88,-29.07,-28.57,0.5],[21.88,22.88,-25.66,-25.16,0.5],[23.64,24.18,-29.8,-28.75,0.35],[24.32,24.82,-23.46,-22.46,0.5],[25.02,28.52,-29.27,-24.77,0.9],[25.05,26.1,-30.65,-30.11,0.35],[25.97,27.57,-21.31,-20.52,0.8],[26.27,27.27,-22.66,-22.16,0.5],[27.0,28.0,-18.95,-18.45,0.5],[27.55,28.6,-30.61,-30.07,0.35],[28.97,30.57,-23.32,-20.11,1.15],[29.53,30.58,-29.46,-28.92,0.35],[30.25,31.85,-18.9,-18.1,0.8],[30.48,31.48,-28.36,-27.86,0.5],[30.48,31.48,-24.96,-24.46,0.5],[30.88,32.48,-26.81,-26.02,0.8],[31.28,32.88,-23.32,-20.11,1.15],[33.58,35.17,-23.32,-20.11,1.15]],
+};
 export const DEFAULTS = {
-  // board: v8 (final). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
-  R: 50, armW: 26, armLen: 90, pcbT: 1.6, // arm extended 40 mm (tip at x 140) so the touch pad sits under the flat of the rim
-  notch: { x0: 51.6, x1: 68.4, d: 5.75, r: 1.6 }, // antenna notch cut into the arm's +y edge (KiCad −y)
+  // board: v23 (17 Dec 2026), measured from the board's own part list (its y is our -y). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
+  // No USB-C, no FPC and no screws: it charges through a coil in the base's floor, and is flashed from a separate board pressed onto the arm.
+  R: 50, armW: 22, armLen: 90, pcbT: 1.6, tipRound: 5, // 22 mm arm; its tip follows r 140, with rounded corners
+  notch: { x0: 51.1, x1: 67.8, d: 5.75, r: 1.6 }, // antenna notch cut into the arm's +y edge (KiCad -y)
+  holes: [[69.95, 8.3], [69.95, -8.3]], holeD: 2.2, // line-up holes for the flashing board
   stR: 44, stA: [], stH: 3, stD: 5.2,
   pegR: 44, pegA: [], pegHole: 2.8,
-  holL: 88, holW: 22, holH: 21, holX: 0, holY: 0, holRot: 0, // MYOUNG holder + cell envelope until a real one is measured
-  modX: 60.05, modY: 1.9, modRot: 90, modL: 20.5, modW: 15.4, modH: 2.5, antL: 4.55, // ESP32-S3-MINI-1, antenna end toward +y over the notch
-  // parts on the back: [name, x0, x1, y0, y1, depth below the back face]
-  back: [['Parts beside the holder', -5.7, 5.7, 11.1, 12.7, 0.9], ['Parts beside the holder', -5.7, 5.7, -12.7, -11.1, 0.9], ['Junction cluster', 40.6, 52.0, -11.3, 11.5, 1.3],
-    ['Regulator strip', 52.0, 70.3, -11.4, -9.2, 0.9], ['Boost cluster', 70.3, 77.8, -11.4, -7.6, 1.3], ['FPC connector J1', 70.4, 76.8, -4.6, 4.6, 2.1], ['R13', 79.0, 79.5, 8.1, 9.1, 0.5]],
-  // base pockets under them (spec: deepest part + 0.5)
-  pockets: [['Parts beside the holder', -6.2, 6.2, 10.9, 13.2, 1.4], ['Parts beside the holder', -6.2, 6.2, -13.2, -10.9, 1.4], ['Junction cluster', 40.1, 52.5, -11.7, 12.0, 1.8],
-    ['ESP32 module', 51.9, 68.2, -8.9, 12.7, 3.0], ['Regulator strip', 51.5, 70.8, -11.7, -8.7, 1.4], ['Boost cluster', 69.8, 78.3, -11.7, -7.1, 1.8], ['R13', 78.5, 80.0, 7.6, 9.6, 1.0]],
+  holL: 88, holW: 22, holH: 21, holX: 0, holY: 0, holRot: 0, // 18650 holder + cell envelope until the real one is measured
+  modX: 59.45, modY: -0.1, modRot: 90, modL: 20.5, modW: 15.4, modH: 2.4, antL: 4.55, // ESP32-S3-MINI-1, antenna end toward +y over the notch
+  // parts on the back: [name, x0, x1, y0, y1, height below the back face]
+  back: Object.entries(BACK_V23).flatMap(([n, L]) => L.map((q) => [n, ...q])),
+  pockets: [['Line-up holes and small parts', 67.0, 72.5, -10.0, 10.0, 2.0]], // under the arm just past the ESP32: room for the flashing board's threads (1.4 mm), C9 and R13. Everything else is inside the cell's hollow
+  solder: [[42.844, -19.954], [40.448, -23.644], [38.052, -27.334], [35.655, -31.024]], solderA: [-46.5, -19.5], // coil (first two) and coil-sensor pads on the back, and the arc the ring's ledge is cut back over
+  ledgeGap: 19, // the ring has no ledge from the arm round to this angle on the +y side: the motion sensor's corner reaches r 49.4 there
   // USB-C sub-board under the arm tip, on a folded FPC from J1
-  sub: { x0: 69.7, x1: 86.8, w: 14.4, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
-    floor: 10.0, sup: 4.8, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, bezT: 0.48, bezLip: 0.5, bezW: 9.6, bezH: 4.0, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1 },
+  // Board v9 (14 Dec 2026): the sub-board is 21.6 wide, with a hole each side of the socket under an SMT standoff (Wuerth 9774045151R,
+  // M2.5 thread, 4.5 long) on the arm's back at (83, +-8). No screw shows outside: an M2 screw goes DOWN through each standoff (its M2.5
+  // thread is only a sleeve for it) from the arm's front, through the sub-board, into the base. Its head sits on the standoff's top,
+  // in the arm's 3.7 mm hole, under the latch disc. What it screws into is `fix`:
+  //   'insert' (default)  a brass heat-set insert (M2, insL long, insOD over its knurls) melted into a blind insHole hole in the
+  //                       shoulder, flush with its top. The sub-board sits on it, so the clamp is metal on metal. insWall is the
+  //                       least plastic the insert's maker asks for round it.
+  //   'direct'            the screw cuts its own thread in a blind `pilot` hole in the print. Fewest parts; good for a few goes.
+  //   'nut'               an M2 nut shut in the base: it goes down a shaft in the shoulder before the sub-board, then sideways
+  //                       under a roof to its place, dropping nutLip into a pocket. The pocket's walls stop it turning.
+  // screw: d/len/headD/headH the M2 screw; headRecess how far the standoff's top is below the arm's front; clr the hole in the base;
+  // nutAF/nutT the nut, nutCl its clearance, nutShaft the extra length of the shaft, nutRoof the base left between nut and sub-board
+  // (squeezed by the clamp), nutSag extra height where the slot's far side prints as a bridge; seatLow how far the shoulders sit below
+  // the sub-board before the screws pull the stack down (printed ceilings come out proud); relief how far the arm's seat is dropped
+  // between reliefX, so the clamp lands on the shoulders and the arm only bends a little over a long span to get there; headClr the
+  // room over the heads under the disc.
+  sub: { x0: 69.7, x1: 86.8, w: 21.6, top: 4.5, t: 1.6, cl: 0.25, sockX0: 79.04, sockW: 8.94, sockH: 3.4, mouth: 7.8, j2: [70.3, 76.7, 9.2, 2.0], small: [75.4, 77.3, -3.8, 1.5, 0.6],
+    floor: 10.0, sup: 5.0, push: [67.8, 3.6], fold: [68.3, 70.4, 3.5], slotW: 12.8, slotH: 7.0, slotTop: 4.3, plugW: 12.4, plugH: 6.5, front: 2.5, bezT: 0.48, bezLip: 0.5, bezW: 9.6, bezH: 4.0, clipX: [77.6, 86.5], clipY: 4.9, clipT: 1.2, clipCl: 0.1,
+    screw: { x: 83.0, y: 8.0, fix: 'insert', insHole: 3.2, insOD: 3.6, insL: 3.0, insWall: 1.3, pilot: 1.7, hole: 2.8, d: 2.0, len: 12, headD: 3.5, headH: 1.3, headRecess: 0.2, clr: 2.6, nutAF: 4.0, nutT: 1.6, nutCl: 0.15, nutSag: 0.3, nutLip: 0.4, nutShaft: 0.4, nutRoof: 1.3, seatLow: 0.15, tipRoom: 0.6, headClr: 0.3, armHole: 3.7, pilotD: 3.5, thread: 2.5, so: 5.1, soFil: 6.0, soClr: 6.6, relief: 0.4, reliefX: [62, 100] } },
   usbA: -30, usbW: 8.94, usbH: 3.26, usbD: 7.35,
-  touchX0: 120.2,
-  rings: [{ r: 0, n: 1 }, { r: 6.97, n: 6 }, { r: 13.94, n: 12 }, { r: 20.91, n: 18 }, { r: 27.89, n: 24 }, { r: 34.86, n: 30 }, { r: 44.9, n: 36 }],
-  ledW: 5, ledH: 1.85, armTop: 0.05,
+  touchX0: 82.2, touchNear: 126, // touch copper starts at x 82.2; the rim only comes close to it from about touchNear out
+  rings: [{ r: 0, n: 1 }, { r: 8.9, n: 6 }, { r: 16.043, n: 12 }, { r: 23.072, n: 18 }, { r: 30.047, n: 24 }, { r: 36.991, n: 30 }, { r: 43.914, n: 36 }],
+  ledW: 5, ledH: 1.6, armTop: 0.05,
   outline: null, // imported outline [[x,y],...] in this frame
   // shell (shape follows the old black-hole designer)
   clr: 0.4, fil: 14, joint: 0.2,
@@ -33,7 +67,15 @@ export const DEFAULTS = {
   // toward the rim the wall and the plate taper (the rim sits on the base, so it needn't be as stiff), so the hollow reaches further out
   rimWall: 1.2, wallTaper: [95, 125], rimFloorT: 0.6, floorTaper: [90, 115],
   win: 'solid', winLap: 0.8, skin: 0.72, ringCover: 1.2, touchPost: false, postCl: 0.15,
-  bowlR: 66, flat: 40, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
+  // base: 'sweep' is the short-sweep curve (16 Dec 2026), one S from the flat (r flat/2) to the rim's underside at sweepE, drawn as a
+  // fifth-order Bezier with control points at r0, r0+a, r0+a+b, E-c-d, E-c, E. 'bowl' is the older half-dome (bowlR, round, blend2).
+  baseMode: 'sweep', sweepE: 95, sweepP: [7.0, 47.2, 3.7, 34.3],
+  // oil ring: a polyurethane tube (tubeD outside, tubeB bore) welded into a full ring, a third of it steel balls, the rest silicone oil.
+  // It lies in a groove in the base (soft strips under it, grooveCl all round) and the carrier's flange closes the groove over it.
+  tube: true, tubeR: 58, tubeZ: -12.8, tubeD: 12, tubeB: 8, grooveCl: 0.5, ballD: 7, ballN: 17, padN: 6, padW: 5, padL: 8,
+  // charging coil (TDK WR483245) on the base's floor under the holder, turned coilRot so its leads come up beside the solder pads
+  coil: { l: 48.2, w: 32.2, t: 1.0, rot: -33, cl: 0.4, floor: 1.2 },
+  bowlR: 66, flat: 50, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
   lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
   // latch disc (round 4, 12 Dec 2026): the top twist-locks onto a disc at r latchR near the rim, not onto the centre ring. No glue:
   // the disc's hooks twist under lips cut into the base's joint face (the base prints joint-face down, so it can carry undercut
@@ -51,12 +93,20 @@ export const DEFAULTS = {
   // per-layer heights for the top (round 3): every layer's height from the outer surface's slope there, so the step it leaves
   // (h·cos slope, normal to the surface) stays under vlhCusp; never below vlhMin or above vlhMax, changing at most vlhStep a layer
   vlhMin: 0.08, vlhMax: 0.16, vlhCusp: 0.08, vlhStep: 0.01, vlhFirst: 0.2, // for ABS-GF on the 0.4 mm nozzle
+  // the top's outside as printed now: flat rim, one ramp, then small chamfers and fillets in turn ('bands', A2, 15 Dec 2026); 'smooth' is the older curve
+  rimFlat: true, rimFlatFrom: 108, rimFlatR: 1,
+  domeFinish: 'bands', bandN: 36, fillShare: 0.8, bandTurn: 0.5, tipR: 3.5, domeFair: 3, tipFrom: 22, tipPow: 0.8,
   modSup: true, supA: 35, supSkin: 0.6, supXY: 0.6, supSlits: 6,
   // lug ends (13 Dec 2026, after the first disc print): smooth ramps, not 4 steps. The leading end (the one that meets the lip as
   // the top turns on) ramps gently over latchRampIn; the tail ramps steeply over latchRampOut, so riding back over the click bump
   // takes more force than riding onto it. Both ends start latchRampLift above the lip's bump, so neither end catches.
   latchTip: 0.7, latchAng: 30, latchGap: 0.15, latchPre: 0.45, latchBump: 0.25, latchTopH: 2.0, latchRampIn: 6, latchRampOut: 2.5, latchRampLift: 0.2, discT: 1.0, discCl: 0.3,
-  ringHold: 'snap', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
+  // the carrier (ringHold 'clamp', 17 Dec 2026): the centre ring with a flange over the oil ring. Nothing snaps: the latch disc's bore presses on
+  // the carrier's upstand (press above the joint) and a second set of hooks near the middle (hook2R) takes the load, so one turn of the
+  // disc holds the board, the diffuser, the cell, the coil's foam and the oil ring.
+  foamF: 5, padF: 6, // N: what the coil's foam and the tube's pads push up with (assumed; soft foam)
+  press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
+  ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
   // ringSeat: gap between the cone under the ring's ledge and the base's cone below it (0 = the ring sits on it, centred).
   // snapPre: how far the base's groove sits below the bead once seated, so the fingers stay bent this much and hold the ring down.
@@ -65,8 +115,8 @@ export const DEFAULTS = {
   mat: null, prt: null, infill: 0.15,
   // [name, g, x, y, z] in our frame; 'hol' / 'mod' take the holder's or module's position
   ballastFill: true,
-  massParts: [['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Charger, boost, IMU and passives', 3, 58, 0, -2.2], ['USB-C sub-board, socket and FPC', 3.5, 78, 0, -8.5]],
-  usbMode: 'sub', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
+  massParts: [['18650 cell', 46, 'hol', 'hol', 'hol'], ['18650 holder', 7, 'hol', 'hol', 'hol'], ['LEDs and caps (127)', 14, 0, 0, 0.9], ['ESP32-S3 module', 1.8, 'mod', 'mod', -2.9], ['Receiver, charger, boost and small parts', 2, 38, -10, -2.1], ['Charging coil and foam', 6, 0, 0, -29.5]],
+  usbMode: 'none', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
   feet: false, footD: 10, footT: 1.2, footR: 6,
   ovhA: 55, // steepest overhang (deg from flat) the base's and ring's inner walls may have: printed with no support
   cup: true, cupCl: 0.3, cupWall: 1.0, cupGap: 8, cupT: 1.2, bayH: 1.2, bayTwist: 30, bayLugW: 20,
@@ -91,6 +141,65 @@ export function domeShape(P) {
   for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b; if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
   return u => { u = Math.min(1, Math.max(0, u)); let i = 0; while (i < n - 2 && u > p[i + 1][0]) i++; const h = p[i + 1][0] - p[i][0], t = (u - p[i][0]) / h, t2 = t * t, t3 = t2 * t;
     return Math.max(0, (2 * t3 - 3 * t2 + 1) * p[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * p[i + 1][1] + (t3 - t2) * h * m[i + 1]); };
+}
+const atR = (c, r) => { for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i]; if ((a[0] - r) * (b[0] - r) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return c[c.length - 1][1]; };
+// rounds a polyline's corners: t[i] is how far each fillet reaches along its two sides
+function fillet(V, t, seg = 0.15) {
+  const o = [V[0]];
+  for (let i = 1; i < V.length - 1; i++) {
+    const [p, v, n] = [V[i - 1], V[i], V[i + 1]], la = Math.hypot(p[0] - v[0], p[1] - v[1]), lb = Math.hypot(n[0] - v[0], n[1] - v[1]);
+    const ua = [(p[0] - v[0]) / la, (p[1] - v[1]) / la], ub = [(n[0] - v[0]) / lb, (n[1] - v[1]) / lb], turn = Math.PI - Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1])));
+    if (turn < 1e-4 || t[i] < 1e-6) { o.push(v); continue; }
+    const R = t[i] / Math.tan(turn / 2), bis = [ua[0] + ub[0], ua[1] + ub[1]], bl = Math.hypot(...bis), d = R / Math.cos(turn / 2), c = [v[0] + bis[0] / bl * d, v[1] + bis[1] / bl * d];
+    const A = [v[0] + ua[0] * t[i], v[1] + ua[1] * t[i]], B = [v[0] + ub[0] * t[i], v[1] + ub[1] * t[i]], a0 = Math.atan2(A[1] - c[1], A[0] - c[0]); let da = Math.atan2(B[1] - c[1], B[0] - c[0]) - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    const m = Math.max(6, Math.ceil(2 * t[i] / seg)); for (let k = 0; k <= m; k++) { const a = a0 + da * k / m; o.push([c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]); }
+  }
+  o.push(V[V.length - 1]); return o;
+}
+// smooths the dome curve's slope (gaussian, w mm) so it only steepens and then only flattens; eases the crown toward the tip
+function fair(c, w, tipFrom = 0, pow = 1) {
+  const cum = [0]; for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
+  const L = cum[cum.length - 1], n = 1200, h = L / n, at = (s) => { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1]); return [c[i - 1][0] + (c[i][0] - c[i - 1][0]) * f, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f]; };
+  const Q = [...Array(n + 1)].map((_, i) => at(i * h)); let A = []; for (let i = 0; i < n; i++) { const a = Q[Math.max(0, i - 8)], b = Q[Math.min(n, i + 9)]; A.push(Math.atan2(b[1] - a[1], a[0] - b[0])); }
+  let pk = 0; A.forEach((v, i) => { if (v > A[pk]) pk = i; }); const B = A.slice(); for (let i = 1; i <= pk; i++) B[i] = Math.max(B[i], B[i - 1]); for (let i = n - 2; i >= pk; i--) B[i] = Math.max(B[i], B[i + 1]);
+  const C = A.slice(); for (let i = pk - 1; i >= 0; i--) C[i] = Math.min(C[i], C[i + 1]); for (let i = pk + 1; i < n; i++) C[i] = Math.min(C[i], C[i - 1]); A = B.map((v, i) => (v + C[i]) / 2);
+  const g = [], m = Math.ceil(3 * w / h); let sum = 0; for (let k = -m; k <= m; k++) { const v = Math.exp(-0.5 * (k * h / w) ** 2); g.push(v); sum += v; }
+  const a0 = A[0], get = (i) => (i < 0 ? 2 * a0 - A[-i] : i >= n ? -A[2 * n - 1 - i] : A[i]), S = A.map((_, i) => { let v = 0; for (let k = -m; k <= m; k++) v += g[k + m] * get(i + k); return v / sum; });
+  const o = [c[0].slice()]; for (let i = 0; i < n; i++) o.push([o[i][0] - h * Math.cos(S[i]), o[i][1] + h * Math.sin(S[i])]);
+  const e = c[c.length - 1], kr = (c[0][0] - e[0]) / (c[0][0] - o[n][0]), kz = (e[1] - c[0][1]) / (o[n][1] - c[0][1]); const q = o.filter((_, i) => i % 4 === 0).map((p) => [c[0][0] - (c[0][0] - p[0]) * kr, c[0][1] + (p[1] - c[0][1]) * kz]);
+  if (!(tipFrom > 0) || pow >= 1) return q;
+  const i0 = q.findIndex((p) => p[0] < tipFrom), k = q.slice(0, i0), r0 = k[i0 - 1][0], b0 = Math.atan2(k[i0 - 1][1] - k[i0 - 4][1], k[i0 - 4][0] - k[i0 - 1][0]), N2 = 160; let [r, z] = k[i0 - 1];
+  for (let i = 1; i <= N2; i++) { const r2 = r0 * (1 - i / N2); z += (r - r2) * Math.tan(b0 * Math.pow((r + r2) / 2 / r0, pow)); r = r2; k.push([r, z]); }
+  return k;
+}
+// the top's outside as it is printed now (A2, 15 Dec 2026): a truly flat rim, one straight ramp, then bandN small chamfers joined by fillets
+export function finishCurve(P, t0, J, rEnd) {
+  const info = { finish: P.domeFinish, corners: [], zFlat: null };
+  let base = t0;
+  const r1 = P.rimFlatFrom, z1 = atR(t0, r1), sl = (atR(t0, r1 - 1.5) - atR(t0, r1 + 1.5)) / 3, zf = J + P.diskT, rK = r1 + (z1 - zf) / sl;
+  if (P.rimFlat) {
+    const th = Math.atan(sl), head = fillet([[rEnd, zf], [rK, zf], [r1, z1]], [0, P.rimFlatR * Math.tan(th / 2), 0], 0.02);
+    base = [...head, ...t0.filter((p) => p[0] < r1 - 0.05)]; info.zFlat = zf; info.rK = rK; info.ramp = th / D2R;
+  }
+  info.base = base;
+  if (P.domeFinish !== 'bands') return { curve: base, info };
+  const raw0 = t0.filter((p) => p[0] < r1), raw = P.domeFair > 0 ? fair([[r1, z1], ...raw0], P.domeFair, P.tipFrom, P.tipPow).slice(1) : raw0, src = [[r1, z1], ...raw], cum = [0]; for (let i = 1; i < src.length; i++) cum.push(cum[i - 1] + Math.hypot(src[i][0] - src[i - 1][0], src[i][1] - src[i - 1][1]));
+  const Ltot = cum[cum.length - 1], at = (s) => { s = Math.max(0, Math.min(Ltot, s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1]); return [src[i - 1][0] + (src[i][0] - src[i - 1][0]) * f, src[i - 1][1] + (src[i][1] - src[i - 1][1]) * f]; };
+  const ang = (s) => { const a = at(s - 4), b = at(s + 4); return Math.atan2(b[1] - a[1], a[0] - b[0]); };
+  const head = P.rimFlat ? base.filter((p) => p[0] > r1 + 0.05) : t0.filter((p) => p[0] >= r1);
+  const sE = Ltot - P.tipR * 1.12, M2 = 600, w = [0]; let turnAll = 0; const A = [...Array(M2 + 1)].map((_, i) => ang(sE * i / M2)); for (let i = 1; i <= M2; i++) turnAll += Math.abs(A[i] - A[i - 1]);
+  for (let i = 1; i <= M2; i++) w.push(w[i - 1] + (1 - P.bandTurn) / M2 + P.bandTurn * Math.abs(A[i] - A[i - 1]) / turnAll);
+  const S = []; for (let k = 0; k < P.bandN; k++) { const q = (k + 0.0) / (P.bandN - 1); let i = 1; while (i < M2 && w[i] < q) i++; S.push(sE * (i - 1 + (q - w[i - 1]) / (w[i] - w[i - 1])) / M2); }
+  const V = S.map(at), st = head.length ? [rK, zf] : [r1 + 10, atR(t0, r1 + 10)];
+  const a = V[V.length - 2], b = V[V.length - 1], sT = (b[1] - a[1]) / (a[0] - b[0]), zT = b[1] + sT * b[0]; V[V.length - 1] = [0, zT];
+  const all = [st, ...V, [-V[V.length - 2][0], V[V.length - 2][1]]], len = all.slice(1).map((p, i) => Math.hypot(p[0] - all[i][0], p[1] - all[i][1]));
+  const t = all.map((p, i) => (i === 0 || i === all.length - 1 ? 0 : i === all.length - 2 ? P.tipR / Math.cos(Math.atan(sT)) : P.fillShare / 2 * (len[i - 1] + len[i]) / 2));
+  for (let i = 1; i < t.length - 1; i++) { t[i] = Math.min(t[i], len[i - 1] * 0.45, len[i] * 0.45); }
+  const f2 = fillet(all, t), body = f2.filter((p) => p[0] > 0.02 && p[0] < st[0] - 0.02), top = f2.reduce((m, p) => Math.max(m, p[1]), -1e9);
+  info.corners = all.slice(1, -1).map((p) => ({ r: p[0], z: p[1] })); info.tipSlope = Math.atan(sT) / D2R;
+  const cut = rK - 1.2 * P.rimFlatR * Math.tan(Math.atan(sl) / 2);
+  const curve = (P.rimFlat ? [...head.filter((p) => p[0] > cut), ...body.filter((p) => p[0] < cut)] : [...t0.filter((p) => p[0] >= st[0]), ...body]);
+  return { curve: [...curve, [0, top]], info };
 }
 export function make(M) {
   const { CrossSection: CS, Manifold: MF } = M;
@@ -161,7 +270,8 @@ export function make(M) {
     if (P.outline && P.outline.length > 2) return k(new CS([P.outline], 'Positive'));
     const tip = P.R + P.armLen - P.armW / 2;
     const rect = k(k(CS.square([tip - (P.R - 8), P.armW])).translate(P.R - 8, -P.armW / 2));
-    let B = U2([k(CS.circle(P.R, SEG * 2)), rect, k(k(CS.circle(P.armW / 2, SEG)).translate(tip, 0))]);
+    const arm = P.tipRound ? (() => { const r0 = P.R - 8, rt = P.R + P.armLen, full = k(k(k(CS.square([rt - r0 + 20, P.armW])).translate(r0 - 20, -P.armW / 2)).intersect(k(CS.circle(rt, SEG * 4)))); return k(open(full, P.tipRound).intersect(k(k(CS.square([rt, P.armW])).translate(r0, -P.armW / 2)))); })() : null;
+    let B = U2([k(CS.circle(P.R, SEG * 2)), ...(arm ? [arm] : [rect, k(k(CS.circle(P.armW / 2, SEG)).translate(tip, 0))])]);
     const N = P.notch; if (N && N.d > 0) { const yF = P.armW / 2 - N.d, nr = off(off(k(k(CS.square([N.x1 - N.x0, N.d + 6])).translate(N.x0, yF)), -N.r), N.r); B = open(k(B.subtract(nr)), N.r); }
     return B;
   }
@@ -197,6 +307,12 @@ export function make(M) {
   }
   // lower profile of the base: bowl blended into the disk underside (old housing)
   function baseCurve(P, J, zb) {
+    if (P.baseMode === 'sweep') {
+      const r0 = P.flat / 2, [a, b, c, d] = P.sweepP, E = P.sweepE, zu = J - P.diskT2, Q = [[r0, zb], [r0 + a, zb], [r0 + a + b, zb], [E - c - d, zu], [E - c, zu], [E, zu]], C = [1, 5, 10, 10, 5, 1], n = 160, o = [[0, zb]];
+      for (let i = 0; i <= n; i++) { const t = i / n; let r = 0, z = 0; Q.forEach((q, j) => { const w = C[j] * Math.pow(t, j) * Math.pow(1 - t, 5 - j); r += w * q[0]; z += w * q[1]; }); o.push([r, z]); }
+      for (let r = E + 4; r < P.diskR; r += 4) o.push([r, zu]); o.push([P.diskR, zu]);
+      return { o, rf: r0, zs: J };
+    }
     const R = P.domeR, Ro = P.bowlR, Rd = P.diskR, tb = P.diskT2, kk = Math.max(1e-6, P.blend2), rise = 0;
     const zs = J - Math.min(P.band, J - zb - 2), rf = Math.max(0, Math.min(P.flat / 2, Ro - 2)), n = P.round, bowl = [];
     for (let i = 0; i <= 90; i++) { const u = Math.sin(i / 90 * Math.PI / 2); bowl.push([rf + (Ro - rf) * Math.pow(Math.max(0, 1 - Math.pow(u, n)), 1 / n), zs - (zs - zb) * u]); }
@@ -223,17 +339,18 @@ export function make(M) {
     const B = boardCS(P), bo = off(B, P.clr);
     const dR = P.domeR, Rd = P.diskR, dIn = dR - P.domeWall;
     const tip = P.outline ? Math.max(...P.outline.map(p => Math.hypot(p[0], p[1]))) : R + P.armLen;
+    const tNear = Math.max(P.touchX0, P.touchNear || 0); // where the rim starts to come close to the touch copper
     const depth = P.holH + P.pcbT + P.depthExtra + P.floor, zb = -depth; out.depth = depth; out.J = J;
     const st = P.stA.map(a => [P.stR * Math.cos(a * D2R), P.stR * Math.sin(a * D2R)]);
     const pg = P.pegA.map(a => [P.pegR * Math.cos(a * D2R), P.pegR * Math.sin(a * D2R)]);
     const L = leds(P); out.leds = L; out.st = st; out.pg = pg;
     // USB-C mouth and direction
     const SB = P.usbMode === 'sub' ? P.sub : null;
-    let um, ud; if (SB) { um = [SB.x1, 0]; ud = [1, 0]; } else if (P.usbMode === 'tip') { um = [tip, 0]; ud = [1, 0]; } else if (P.usbMode === 'arm') { um = [P.usbX, -P.armW / 2]; ud = [0, -1]; } else { const a = P.usbA * D2R; um = [R * Math.cos(a), R * Math.sin(a)]; ud = [Math.cos(a), Math.sin(a)]; }
+    let um, ud; const noUsb = P.usbMode === 'none'; if (noUsb) { um = [R, 0]; ud = [1, 0]; } else if (SB) { um = [SB.x1, 0]; ud = [1, 0]; } else if (P.usbMode === 'tip') { um = [tip, 0]; ud = [1, 0]; } else if (P.usbMode === 'arm') { um = [P.usbX, -P.armW / 2]; ud = [0, -1]; } else { const a = P.usbA * D2R; um = [R * Math.cos(a), R * Math.sin(a)]; ud = [Math.cos(a), Math.sin(a)]; }
     const urot = Math.atan2(ud[1], ud[0]) / D2R, mdotd = um[0] * ud[0] + um[1] * ud[1], reach = -mdotd + Math.sqrt(Math.max(0, mdotd * mdotd - (um[0] ** 2 + um[1] ** 2) + Rd * Rd));
-    out.usbPt = SB ? null : { um, ud, urot, reach };
+    out.usbPt = SB || noUsb ? null : { um, ud, urot, reach };
     // sub-board stack (v8): heights in our frame
-    const zBk = zb0, sb = SB ? { top: zBk - SB.top, bot: zBk - SB.top - SB.t, floor: zBk - SB.floor, slot1: zBk - SB.slotTop, slot0: zBk - SB.slotTop - SB.slotH, mouth: zBk - SB.mouth, yw: SB.w / 2 + SB.cl } : null;
+    const zBk = zb0, sb = SB ? { top: zBk - SB.top, bot: zBk - SB.top - SB.t, floor: zBk - SB.floor, slot1: zBk - SB.slotTop, slot0: zBk - SB.slotTop - SB.slotH, mouth: zBk - SB.mouth, yw: Math.max(SB.w / 2 + SB.cl, SB.screw ? SB.screw.y + SB.screw.soClr / 2 : 0) } : null;
     out.sb = sb;
     // twist-lock ring (old designer): it straddles the joint, carries the board on 3 screw tabs, twist-locks the top, snaps into the base
     const trapped = P.ringHold === 'trapped', spring = P.cupHold === 'spring';
@@ -250,17 +367,25 @@ export function make(M) {
     let bay = null; for (let f = 0; f < 120 && !bay; f++) { const th = [0, 1, 2].map(i => (f + 60 + 120 * i) * D2R); if (th.every(t => !inArm(t, bw + 3 * D2R) && !inArm(t + btw, bw + 3 * D2R) && !inArm(t + btw / 2, bw + 3 * D2R))) bay = th; }
     out.bay = bay; const bays = bay || [0, 1, 2].map(i => (90 + 120 * i) * D2R);
     out.lock = { ri, ro, rR, rRi, hb, zr, zg, dB, zgB, Rc, rL, cI, cO, trapped };
-    const disc = P.latch === 'disc' && P.shell && !trapped, tA = Math.tan((P.ovhA || 55) * D2R); // tA: walls close in at ovhA from flat (was 40, an inverted tan)
+    const disc = P.latch === 'disc' && P.shell && !trapped, clamp = disc && P.ringHold === 'clamp', tube = clamp && P.tube, tA = Math.tan((P.ovhA || 55) * D2R); // tA: walls close in at ovhA from flat (was 40, an inverted tan)
     // latch disc numbers: collar rC0..rC1, lugs to rC1 + bite, the top's lip from rTip out to its solid rim at rS0
     const LT = disc ? (() => { const rC1 = P.latchR, rF0 = rC1 - P.flangeL, rC0 = rF0 - P.discBand, rTip = rC1 + P.latchCl, rS0 = rC1 + P.latchBite + P.latchCl, tl = Math.tan(P.latchAng * D2R);
       const zl = (r) => J + P.latchTip + (r - rTip) * tl, lugW = P.latchLugW * D2R, T = P.latchTwist * D2R, m = 1 * D2R, N = P.latchN;
       const at = [...Array(N)].map((_, i) => (P.latchA0 + 360 * i / N) * D2R);
-      return { rC0, rF0, rC1, rTip, rS0, tl, zl, lugW, T, m, N, at, zTop: J + P.latchTopH, rIn: ro + P.snapB + P.baseRingCl + P.discCl }; })() : null;
+      return { rC0, rF0, rC1, rTip, rS0, tl, zl, lugW, T, m, N, at, zTop: J + P.latchTopH, rIn: ro + (clamp ? 1.15 : P.snapB + P.baseRingCl + P.discCl) }; })() : null;
     // the disc's hooks and the base's slots: stem hr0..hr1, foot out to hr2, its top face falling outward at hookAng (so it prints, disc upside down);
     // the base's lip is parallel to it, hookZCl above. Locked at the lug angles; the disc goes in hookTwist further round and turns back (clockwise) to lock.
     const HK = disc ? (() => { const hr0 = P.hookR, hr1 = hr0 + P.hookW, cl = P.hookCl, hr2 = hr1 + cl + P.hookBite, th = Math.tan(P.hookAng * D2R);
       const zLip = (r) => J - P.hookLip - Math.max(0, r - hr1 - cl) * th, zA = J - P.hookLip - P.hookZCl, zB = zA - P.hookBite * th, zF = zB - P.hookFoot, zFloor = zF - P.hookSag;
       return { hr0, hr1, hr2, cl, th, zLip, zA, zB, zF, zFloor, ha: P.hookArc * D2R, tw: P.hookTwist * D2R, m: 1 * D2R, nubA: P.tabA * D2R, nubW: P.tabNubW / ((P.tabR[0] + P.tabR[1]) / 2), zNub: J - P.tabNub }; })() : null;
+    // the second set of hooks, near the middle, just outside the oil ring: same angles and turn, so one motion locks both. The base is deep
+    // here, so the foot is thicker and its leading end ramps down further (hook2Dz): turning pulls the disc down onto the carrier.
+    const HK2 = clamp ? (() => { const hr0 = P.hook2R, hr1 = hr0 + P.hookW, cl = P.hookCl, hr2 = hr1 + cl + P.hookBite, zA = HK.zA, zB = HK.zB, zF = zB - P.hook2Foot;
+      return { hr0, hr1, hr2, cl, th: HK.th, zLip: (r) => J - P.hookLip - Math.max(0, r - hr1 - cl) * HK.th, zA, zB, zF, zFloor: zF - P.hookSag, ha: HK.ha, m: HK.m }; })() : null;
+    // the carrier and the groove: heights and radii everything else reads
+    const KR = clamp ? (() => { const lw0 = ri - rL, z0 = zL0 - lw0 * tA - 0.02, gR = P.tubeD / 2 + P.grooveCl, g0 = P.tubeR - gR, g1 = P.tubeR + gR, zMod = zb0 - P.modH;
+      return { z0, zF1: z0 + P.flangeT, zBr: zMod - P.antAir, gR, g0, g1, rF1: g1 - P.baseRingCl, zUp: J + P.press, yGap: P.armW / 2 + 0.6, zTrunc: P.tubeZ - gR, rW: P.rimIn }; })() : null;
+    out.carrier = KR;
     out.latch = LT ? { rC0: LT.rC0, rC1: LT.rC1, rTip: LT.rTip, rS0: LT.rS0, zTop: LT.zTop, rIn: LT.rIn, at: LT.at, hr0: HK.hr0, hr2: HK.hr2, zFloor: HK.zFloor, tab0: P.tabR[0] } : null;
     out.keepout = { front: [Rc - P.cupWall - 0.3, R], back: [rL - 0.3, R] };
     const touchCS = k(B.intersect(k(k(CS.square([tip + 10 - P.touchX0, 200])).translate(P.touchX0, -100))));
@@ -271,7 +396,8 @@ export function make(M) {
     // and the base's underside curves up into it over the last few mm instead of ending in a square block
     const tb = P.diskT, eT = Math.min(P.edgeT == null ? tb : P.edgeT, P.diskT2 - 0.3), rho = (tb + eT) / 2, bz = J + (tb - eT) / 2, bx = Rd - rho, aJ = Math.asin(Math.max(-1, Math.min(1, (J - bz) / rho))) / D2R;
     const rJ = bx + rho * Math.cos(aJ * D2R);
-    const tc = (() => { const t0 = topCurve(P, J), cut = bx - 0.3; return [...arc(bx, bz, rho, aJ, 90, 16), ...t0.filter((p) => p[0] < cut)]; })(); out.topCurve = tc; out.apex = tc[tc.length - 1][1];
+    const fin = finishCurve(P, topCurve(P, J), J, bx); out.finish = fin.info;
+    const tc = [...arc(bx, bz, rho, aJ, 90, 16), ...fin.curve.filter((p) => p[0] < bx - 0.3)]; out.topCurve = tc; out.apex = tc[tc.length - 1][1];
     const topCS = revCS([[rJ, J], ...tc]);
     let top, post = null;
     const zAtTop = (r) => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - r) * (b[0] - r) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return null; };
@@ -336,10 +462,10 @@ export function make(M) {
       const rec = big ? k(new CS([[[0, J - 1], [0, J + zr + 2], [floorIn, J + zr + 2], [floorIn, J + zr], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero')) : k(new CS([[[0, J - 1], [0, J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + 2], [Math.min(dIn, rR - 0.5), J + zr + Math.max(0, rR - dIn)], [rR, J + zr], [rR, J + zg + gdT], [rR + gdT, J + zg], [rR, J + zg - gdT], [rR, J - 1]]], 'NonZero'));
       const cut = disc ? [revolveCS(innerCS)] : [revolveCS(innerCS), k(rec.revolve(SEG * 2))];
       if (!disc) lugs.forEach(t => { cut.push(sector(t + tw - lw - 2 * D2R, t + tw + lw + 2 * D2R, rR - 0.05, rR + hb + 0.15, J - 1, J + zg + hb)); cut.push(sector(t - lw - D2R, t + lw + D2R, rR - 0.05, rR + hb + 0.15, J + zg - hb, J + zg + hb)); });
-      const rp = (P.touchX0 + tip) / 2, zPad = (() => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
+      const rp = (tNear + tip) / 2, zPad = (() => { for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
       if (P.win === 'open') cut.push(ext(off(touchCS, -P.winLap), J - 1, out.apex));
       else if (P.win === 'solid') { // touch straight through the solid rim: nothing cut
-        let lo = 1e9, hi = 0; for (let r = P.touchX0; r <= tip + 1e-6; r += 1) { const z = zAtTop(r); if (z != null) { lo = Math.min(lo, z); hi = Math.max(hi, z); } } out.num.padPlastic = [lo - J, hi - J];
+        let lo = 1e9, hi = 0; for (let r = tNear; r <= tip + 1e-6; r += 1) { const z = zAtTop(r); if (z != null) { lo = Math.min(lo, z); hi = Math.max(hi, z); } } out.num.padPlastic = [lo - J, hi - J];
       }
       else { // concealed: a pocket from below whose ceiling follows the rim's surface, a skin's thickness under it
         const tp = off(touchCS, 0.5), inset = revolveCS(k(topCS.offset(-P.skin, 'Round')));
@@ -400,14 +526,17 @@ export function make(M) {
       // bumps under the ESP32 module and the USB-C where the disk is too thin for them
       const bumps = [], needM = zb0 - P.modH - 0.4 - P.baseWall;
       const lensFor = (cx, cy, rot, hl, hw, need) => { if (need >= zDisk - 0.05) return null; const a = hl + P.bumpGrow, b = hw + P.bumpGrow, f = Math.sqrt(Math.max(0.05, 1 - (hl / a) ** 2 - (hw / b) ** 2)), h = (zDisk - need) / f + 0.2; return { m: lens(cx, cy, rot, a, b, h, zDisk + 0.01), h }; };
-      const bm = SB ? null : lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, Math.min(needM, zb0 - P.modH - 1 - P.baseWall)); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; } // with the keel, the keel carries the module's pocket
+      const deepM = -out.baseCurve.reduce((a, p) => (Math.abs(p[0] - 69) < Math.abs(a[0] - 69) ? p : a))[1] >= -needM; // the base is deep enough under the module as it is
+      const bm = SB || deepM ? null : lensFor(P.modX, P.modY, P.modRot, P.modL / 2 + 0.5, P.modW / 2 + 0.5, Math.min(needM, zb0 - P.modH - 1 - P.baseWall)); if (bm) { bumps.push(bm.m); out.bumpM = bm.h; } // with the keel, the keel carries the module's pocket
       if (SB) {
         // a keel under the arm for the sub-board, moulded into the base. Its section is round (a cylinder along the arm just big
         // enough to keep a wall round the sub-board cavity and the port slot), smooth-unioned with the bowl as the old designer
         // blends the bowl into the disk: the sides fall away in gentle slopes and the back bridges into the bowl. The nose is a
         // short ellipsoid that ends just past the socket, so the port opens only round the plug. Meshed from the distance field.
         const xF = SB.x1 + SB.cl + SB.front, x0 = SB.push[0] - P.baseWall - 2, kb = P.podBlend, xb = 20, xn = SB.x1 + SB.cl + 1.6, ns = P.podNose, zc = zDisk + 2.5, Qb = out.baseCurve.concat([[0, J]]);
-        const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0)) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
+        // with screws the keel keeps a wall's thickness under the two screw holes (blind, from above: nothing opens to the outside)
+        const scK = SB.screw ? Math.hypot(SB.screw.y + SB.screw.clr / 2, zc - (-SB.screw.headRecess - SB.screw.len - SB.screw.seatLow - SB.screw.tipRoom)) : 0;
+        const Rk = Math.max(Math.hypot(sb.yw, zc - sb.floor), Math.hypot(SB.slotW / 2, zc - sb.slot0), scK) + P.baseWall, hw = Math.sqrt(Math.max(0, Rk * Rk - (zc - zDisk) ** 2)), zc0 = zc - Rk;
         const keelD = (x, y, z) => { const dx = x > xn ? (x - xn) * ns : x < xb ? xb - x : 0; return Math.hypot(dx, y, z - zc) - Rk; };
         const ylim = Rk + kb * 1.6 + 4, zLo = zb - 1, zHi = zDisk + 1.5; // down to the bowl's floor, so the blend into the bowl is never clipped
         const kAt = (x) => { const t = Math.min(1, Math.max(0, (xn - x) / 24)); return P.podNoseBlend + (kb - P.podNoseBlend) * t * t * (3 - 2 * t); }; // gentle along the sides, tighter at the nose
@@ -425,7 +554,7 @@ export function make(M) {
         let wall = 1e9; for (let x = SB.push[0]; x <= SB.x1 - 1; x += 1) for (const sy of [-1, 1]) { const pts = x < tx0 - P.portRound ? [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2], [0, sb.floor]] : [[sb.yw, sb.floor], [sb.yw, (sb.floor + zb0) / 2]]; pts.forEach(([y, z]) => { const f = F([x, sy * y, z]); if (f < wall) { wall = f; out.num.keelWallAt = [x, sy * y, z]; } }); }
         out.num.keelWall = wall;
         bumps.push(chin); out.chin = { z: zc0, depth: zDisk - zc0, x0, xF, hw };
-      } else {
+      } else if (!noUsb) {
         const uc = [um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2];
         const bu = lensFor(uc[0], uc[1], urot, P.usbD / 2 + 0.6, P.usbW / 2 + 0.6, zb0 - P.usbH - 0.4 - P.baseWall); if (bu) { bumps.push(bu.m); out.bumpU = bu.h; }
       }
@@ -434,7 +563,7 @@ export function make(M) {
       const innerB = revolveCS(k(baseCS.offset(-P.baseWall, 'Round')));
       // printed upside down, the cavity may only close in at 50 deg as it gets deeper: near the board it follows the board outline,
       // deeper down a cone round the centre and a draft round the 18650 holder
-      const D = 10.5, kin = open(close(off(B, -P.ledge), P.fil), D + 0.5);
+      const D = Math.min(10.5, P.armW / 2 - P.ledge - 1), kin = open(close(off(B, -P.ledge), P.fil), D + 0.5);
       const shrink = sweep(loopOf(kin), [[-D, zb0 + 0.01], [0.01, zb0 + 0.01], [-D, zb0 - D * tA]]);
       // the cone under the board closes in at ovhA; the bowl is too shallow for it to close to a point, so it meets the floor in a bridge
       const rC = R - P.ledge, rCone = rC - D * 0.6, cone = k(k(new CS([[[0, zb0 + 0.01], [rCone, zb0 + 0.01], [0, zb0 - rCone * tA]]], 'NonZero')).revolve(SEG * 2));
@@ -444,7 +573,14 @@ export function make(M) {
       // below the holder the bowl's round bottom would make the cavity's ceiling (upside down) a shallow overhang: fill it, so the
       // holder's pocket ends in a short bridge (its width) just under the holder (the extra plastic sits low, which steadies the lamp)
       const zHB = zb0 - P.holH - 0.5;
-      const cav = k(innerB.intersect(U([shrink, cone, k(dr.intersect(cyl(Rd, zHB, J + 10, 0, 0, SEG * 2)))])));
+      // with the carrier: the cell's hollow stops at rimIn, so a full wall stands between it and the oil ring's groove and carries the
+      // carrier's seat all the way round. Past the groove the arm lies flat on the base
+      const CO = P.coil;
+      const cav = clamp ? (() => { const zc0 = zb0 - 2.0, bowl = U([k(dr.intersect(cyl(Rd, zHB, J + 10, 0, 0, SEG * 2))), k(k(new CS([[[0, J + 1], [KR.rW, J + 1], [KR.rW, zc0], [0, zc0 - KR.rW * tA]]], 'NonZero')).revolve(SEG * 2))]);
+        const inr = k(k(innerB.intersect(bowl)).intersect(cyl(KR.rW, zb - 1, J + 10, 0, 0, SEG * 2)));
+        // the coil's pocket in the floor: open to the holder's pocket above it
+        const co = k(k(k(off(off(k(CS.square([CO.l + 2 * CO.cl, CO.w + 2 * CO.cl], true)), -1), 1).extrude(zHB + 0.2 - (zb + CO.floor))).rotate(0, 0, CO.rot)).translate(0, 0, zb + CO.floor));
+        return U([inr, co]); })() : k(innerB.intersect(U([shrink, cone, k(dr.intersect(cyl(Rd, zHB, J + 10, 0, 0, SEG * 2)))])));
       const cutA = [ext(bo, zb0, J + 6), cav];
       cutA.push(box(P.modL + 1, P.modW + 1, P.modH + 0.4 + 0.01, P.modX, P.modY, zb0 - P.modH - 0.4, P.modRot));
       (P.pockets || []).forEach(([, x0, x1, y0, y1, d]) => cutA.push(box(x1 - x0, y1 - y0, d + 0.01, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d)));
@@ -454,18 +590,27 @@ export function make(M) {
       const lw1 = ri - rL, bc = P.baseRingCl, rO2 = ro + bc, zRb = J - dB;
       const sdS = bc * (1 + tA) - Math.max(0, P.ringSeat || 0), gdS = Math.max(0, P.snapPre || 0) > 0 || P.ringSeat === 0 ? bc + 0.1 + Math.max(0, P.snapPre || 0) : 0;
       out.num.ringSeat = { seat: Math.max(0, P.ringSeat || 0), pre: Math.max(0, P.snapPre || 0), groove: gdS };
-      const recPts = trapped
+      const recPts = clamp
+        // the carrier's seat is the cone under the board's edge; past it the opening runs straight into the groove
+        ? [[KR.rW - 0.1, J + 1], [KR.rW - 0.1, zL0], [rL, zL0], [ri - 0.1, zL0 - (lw1 - 0.1) * tA], [ri - 0.1, KR.z0 - 0.3], [KR.g0 + 0.5, KR.z0 - 0.3], [KR.g0 + 0.5, J + 1]]
+        : trapped
         ? [[rL - bc, J + 1], [rL - bc, zL0 - bc], [ri - bc, zL0 - bc - lw1], [ri - bc, zRb - bc], [rO2, zRb - bc], [rO2, J + 1]]
         // the cone under the ring's ledge is its seat: the same cone as the ledge's underside, ringSeat below it (it was 0.73 mm below).
         // The groove sits gdS lower than the ring's bead: 0.4 mm takes up the clearance between their 45 deg faces, snapPre is squeeze.
         : [[rL - bc, J + 1], [rL - bc, zL0 - bc + sdS], [ri - bc, zL0 - bc - lw1 * tA + sdS], [ri - bc, J - zrB], [(ri - bc + rO2) / 2, J - zrB - tA * (rO2 - ri + bc) / 2], [rO2, J - zrB], [rO2, J - zgB - gdS - hbF], [rO2 + hbF, J - zgB - gdS], [rO2, J - zgB - gdS + hbF], [rO2, J + 1]];
       base = k(MF.difference([base, k(k(new CS([recPts], 'NonZero')).revolve(SEG * 2))]));
+      if (clamp) {
+        // the oil ring's groove: straight sides down to the tube's middle, round below it, its bottom cut off flat along 45 deg tangents so it
+        // closes over a 5 mm bridge when the base prints upside down
+        const g = KR.gR, zt = P.tubeZ, h = g * Math.SQRT1_2, hw = g * (Math.SQRT2 - 1), pr2 = [[KR.g0, J + 1], ...arc(P.tubeR, zt, g, 180, 225, 10), [P.tubeR - hw, zt - g], [P.tubeR + hw, zt - g], ...arc(P.tubeR, zt, g, 315, 360, 10), [KR.g1, J + 1]];
+        base = k(MF.difference([base, k(k(new CS([pr2], 'NonZero')).revolve(SEG * 2))]));
+      }
       if (disc) {
         // slots for the disc's hooks: an entry (open) and, clockwise of it, a channel under a lip; the channel's end is the stop.
         // Printed joint-face down, the lip sits on the bed and the channel's roof is a short bridge.
-        const c = HK.cl, under = k(k(new CS([[[HK.hr0 - c, J + 1], [HK.hr1 + c, J + 1], [HK.hr1 + c, J - P.hookLip], [HK.hr2 + c, HK.zLip(HK.hr2 + c)], [HK.hr2 + c, HK.zFloor], [HK.hr0 - c, HK.zFloor]]], 'NonZero')).revolve(SEG * 2));
-        const sl = []; LT.at.forEach((t) => { sl.push(k(under.intersect(sector(t - HK.ha / 2 - HK.m, t + HK.tw + HK.ha / 2 + HK.m, HK.hr0 - 2, HK.hr2 + 2, HK.zFloor - 1, J + 2))));
-          sl.push(sector(t + HK.tw - HK.ha / 2 - HK.m, t + HK.tw + HK.ha / 2 + HK.m, HK.hr0 - c, HK.hr2 + c, HK.zFloor, J + 1)); });
+        const sl = []; [HK, HK2].filter(Boolean).forEach((HK) => { const c = HK.cl, under = k(k(new CS([[[HK.hr0 - c, J + 1], [HK.hr1 + c, J + 1], [HK.hr1 + c, J - P.hookLip], [HK.hr2 + c, HK.zLip(HK.hr2 + c)], [HK.hr2 + c, HK.zFloor], [HK.hr0 - c, HK.zFloor]]], 'NonZero')).revolve(SEG * 2)), tw2 = P.hookTwist * D2R;
+        LT.at.forEach((t) => { sl.push(k(under.intersect(sector(t - HK.ha / 2 - HK.m, t + tw2 + HK.ha / 2 + HK.m, HK.hr0 - 2, HK.hr2 + 2, HK.zFloor - 1, J + 2))));
+          sl.push(sector(t + tw2 - HK.ha / 2 - HK.m, t + tw2 + HK.ha / 2 + HK.m, HK.hr0 - c, HK.hr2 + c, HK.zFloor, J + 1)); }); });
         // pocket for the lock tab's nub, where it sits once the disc is home
         { const c2 = P.tabCl, ca = c2 / P.tabR[0]; sl.push(sector(HK.nubA - HK.nubW / 2 - ca, HK.nubA + HK.nubW / 2 + ca, P.tabR[0] - c2, P.tabR[1] + c2, HK.zNub - 0.3, J + 1)); }
         base = k(MF.difference([base, ...sl]));
@@ -492,7 +637,24 @@ export function make(M) {
           keepIn.push(box(SB.x0 - SB.cl - SB.push[0] + 0.01, sb.yw - SB.push[1] + 0.01, sb.top - sb.floor + 0.01, (SB.push[0] + SB.x0 - SB.cl) / 2, s2 * (SB.push[1] + sb.yw) / 2, sb.floor - 0.01));
         });
         base = U([base, ...keepIn]);
-      } else {
+        if (SB.screw) {
+          // with screws the two supports are solid shoulders from the socket's trench (|y| sup) out to the cavity's sides, seatLow below
+          // the sub-board. Each has a blind hole for the screw, a pocket under it for the nut, and a shaft beside that (towards the
+          // lamp's middle) open to the shoulder's top: the nut drops down the shaft and slides under the roof. Nothing opens to the
+          // trench or the outside. The plastic between nut and sub-board (nutRoof) is squeezed, nothing is pulled.
+          const sc = SB.screw, fix = sc.fix || 'nut', zTop = sb.bot - sc.seatLow, zN1 = zTop - sc.nutRoof, zN0 = zN1 - sc.nutT - sc.nutCl - sc.nutSag - sc.nutLip, zTip = -sc.headRecess - sc.len - sc.seatLow - sc.tipRoom, cuts2 = [];
+          const rH = fix === 'insert' ? sc.insHole / 2 : sc.pilot / 2, hx = fix === 'nut' ? sc.nutAF * 0.5774 + sc.nutCl : rH, hy = fix === 'nut' ? sc.nutAF / 2 + sc.nutCl : rH, Ls = fix === 'nut' ? 2 * sc.nutAF * 0.5774 + sc.nutShaft : 0;
+          if (sc.seatLow > 0) cuts2.push(box(SB.x1 - (SB.x0 - SB.cl) + 0.04, 2 * sb.yw - 0.02, sc.seatLow + 0.02, (SB.x0 - SB.cl + SB.x1) / 2, 0, zTop));
+          [-1, 1].forEach((s2) => { const Y = s2 * sc.y;
+            if (fix === 'nut') cuts2.push(cyl(sc.clr / 2, zN1 - 0.01, sb.bot + 0.5, sc.x, Y, 48), box(2 * hx, 2 * hy, zN1 - zN0, sc.x, Y, zN0),
+              box(Ls + 0.02, 2 * hy, zTop + 0.05 - (zN0 + sc.nutLip), sc.x - hx - Ls / 2 + 0.01, Y, zN0 + sc.nutLip), box(sc.clr, 2 * hy, zN0 - zTip + 0.01, sc.x, Y, zTip));
+            // insert or direct: one plain blind hole from the shoulder's top, nothing else
+            else cuts2.push(cyl(rH, zTip, sb.bot + 0.5, sc.x, Y, 48)); });
+          if (sc.relief > 0) cuts2.push(box(sc.reliefX[1] - sc.reliefX[0], P.armW + 2 * P.clr + 0.02, sc.relief + 0.01, (sc.reliefX[0] + sc.reliefX[1]) / 2, 0, zb0 - sc.relief));
+          base = k(MF.difference([base, ...cuts2]));
+          out.screwZ = { fix, zTop, zN0, zN1, zTip, hx, hy, shaft: [sc.x - hx - Ls, sc.x - hx], wall: sc.y - hy - SB.sup };
+        }
+      } else if (!noUsb) {
       // USB-C receptacle slot, and the plug notch through the rim if it is near the edge
       const zc = zb0 - P.usbH / 2, c2 = P.usbCl;
       cut.push(k(k(k(MF.cube([P.usbD + c2 * 2 + 2, P.usbW + 2 * c2, P.usbH + 2 * c2], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * (P.usbD / 2 - 1), um[1] - ud[1] * (P.usbD / 2 - 1), zc)));
@@ -506,13 +668,18 @@ export function make(M) {
     let ringP;
     {
       const z0 = J - dB, z1 = J + hL, sc = 0.35, lw0 = ri - rL;
-      const prof = k(new CS([trapped
+      const prof = clamp ? k(CS.union([k(new CS([[[ri, KR.z0], [KR.rF1, KR.z0], [KR.rF1, KR.zF1], [ro, KR.zF1], [ro, z1 - sc], [ro - sc, z1], [ri, z1], [ri, zL1], [rL, zL1], [rL, zL0], [ri, zL0 - lw0 * tA]]], 'NonZero')), k(new CS([[[P.upR[0], KR.zF1 - 0.1], [P.upR[1], KR.zF1 - 0.1], [P.upR[1], KR.zUp], [P.upR[0], KR.zUp]]], 'NonZero'))])) : k(new CS([trapped
         ? [[ri, z0], [ro - sc, z0], [ro, z0 + sc], [ro, z1 - sc], [ro - sc, z1], [ri, z1], [ri, zL1], [rL, zL1], [rL, zL0], [ri, zL0 - lw0]]
         : [[ri, z0], [ro - sc, z0], [ro, z0 + sc], [ro, J - zgB - hbF + 0.1], [ro + hbF - 0.1, J - zgB], [ro, J - zgB + hbF - 0.1], ...(disc ? [] : [[ro, J + zg - hb + 0.1], [ro + hb - 0.1, J + zg], [ro, J + zg + hb - 0.1]]), [ro, z1 - sc], [ro - sc, z1], [ri, z1],
           [ri, zL1], [rL, zL1], [rL, zL0], [ri, zL0 - lw0 * tA]]], 'NonZero'));
       const cuts = [];
-      gaps.forEach(g => cuts.push(sector(g.a - g.h, g.a + g.h, rL - 2, ro + hb + 2, z0 - 1, z1 + 1)));
-      if (!trapped) {
+      if (clamp) {
+        // the arm's gap: straight sides, open above; under the arm the flange carries on as a thin bridge, so the carrier stays one whole ring
+        cuts.push(box(KR.rF1 + 4 - (R - 8), 2 * KR.yGap, 20, (R - 8 + KR.rF1 + 4) / 2, 0, KR.zBr), sector(-armHalf, armHalf, rL - 1, ri, zL0 - 5, zL1 + 0.01));
+        // the ledge is left out beside the motion sensor, and cut back behind the coil's solder pads
+        cuts.push(sector(0, P.ledgeGap * D2R, rL - 1, ri, zL0 - 5, zL1 + 0.01), sector(P.solderA[0] * D2R, P.solderA[1] * D2R, rL - 1, 49.2, zL0 - 5, zL1 + 0.01));
+      } else gaps.forEach(g => cuts.push(sector(g.a - g.h, g.a + g.h, rL - 2, ro + hb + 2, z0 - 1, z1 + 1)));
+      if (!trapped && !clamp) {
         // upper bead only on the 3 lugs that lock the top
         if (!disc) lugs.forEach((t, i) => { const nx = lugs[(i + 1) % 3] + (i === 2 ? 2 * Math.PI : 0); cuts.push(sector(t + lw, nx - lw, ro - 0.02, ro + hb + 1, J + 0.15, J + zg + hb + 0.3)); });
         // snap fingers below the ledge: thinned from the inside, slots every ~30 deg, none in the arm gap
@@ -559,7 +726,9 @@ export function make(M) {
     if (disc) {
       // a skin under the flat top face, a solid band at the rim (hooks below it, lugs on its edge), a band round the bore, ribs between
       const zT = LT.zTop, rB0 = LT.rC0, rI1 = LT.rIn + P.discInBand, body = [ring(LT.rIn, LT.rC1, zT - P.discT, zT), ring(rB0, LT.rF0, J, zT), ring(LT.rIn, rI1, J, zT)];
-      for (let i = 0; i < P.discRibs; i++) { const a = (i + 0.5) * 360 / P.discRibs, rm = (rI1 + rB0) / 2; body.push(box(rB0 - rI1 + 0.4, P.discRibW, zT - J, rm * Math.cos(a * D2R), rm * Math.sin(a * D2R), J, a)); }
+      // with the carrier: a band over the middle hooks, the ribs only outside it; between it and the bore the plain skin is the spring
+      const rib0 = clamp ? HK2.hr2 : rI1; if (clamp) body.push(ring(HK2.hr0 - 1, HK2.hr2, J, zT));
+      for (let i = 0; i < P.discRibs; i++) { const a = (i + 0.5) * 360 / P.discRibs, rm = (rib0 + rB0) / 2; body.push(box(rB0 - rib0 + 0.4, P.discRibW, zT - J, rm * Math.cos(a * D2R), rm * Math.sin(a * D2R), J, a)); }
       // lug section: out from the band by latchBite; its underside parallel to the lip's top face and latchPre below it when locked
       // (the lug's root hangs under the flange's edge; its top falls away at 45 deg toward its tip, so it prints, disc upside down, and clears the top's shell)
       const lugCS = (dz) => { const r0 = LT.rC1 - P.lugRoot, r1 = LT.rC1 + P.latchBite, z0 = Math.min(LT.zTop - 0.4, LT.zl(LT.rTip) - P.latchPre + dz), z1 = Math.min(LT.zTop - 0.4, LT.zl(r1) - P.latchPre + dz), rc = LT.rC1 + P.lugCham;
@@ -579,9 +748,11 @@ export function make(M) {
         LT.at.forEach((t) => lugs2.push(k(one.rotate(0, 0, t / D2R)))); }
       out.num.lugRamp = { lift, nR, inDeg: P.latchRampIn, outDeg: P.latchRampOut, inSlope: Math.atan(lift * 1.5 / (rIn * LT.rC1)) / D2R, outSlope: Math.atan(lift * 1.5 / (rOut * LT.rC1)) / D2R };
       // hooks under the rim band: a stem and a foot pointing out. The first 3 deg of each foot (the end that leads into the channel) sits lower, as a lead-in
+      const hooks = []; [HK, HK2].filter(Boolean).forEach((HK, hi) => {
       const hookCS = (dz) => k(new CS([[[HK.hr0, J + 0.01], [HK.hr1, J + 0.01], [HK.hr1, HK.zA - dz], [HK.hr1 + HK.cl, HK.zA - dz], [HK.hr2, HK.zB - dz], [HK.hr2, HK.zF], [HK.hr0, HK.zF]]], 'NonZero'));
-      const hk0 = k(hookCS(0).revolve(SEG * 2)), hk1 = k(hookCS(0.25).revolve(SEG * 2)), lead = 3 * D2R, sec3 = (a0, a1) => sector(a0, a1, HK.hr0 - 1, HK.hr2 + 1, HK.zF - 1, J + 1);
-      const hooks = []; LT.at.forEach((t) => { hooks.push(k(hk1.intersect(sec3(t - HK.ha / 2, t - HK.ha / 2 + lead))), k(hk0.intersect(sec3(t - HK.ha / 2 + lead, t + HK.ha / 2)))); });
+      const hk0 = k(hookCS(0).revolve(SEG * 2)), lead = (hi ? P.hook2Lead : 3) * D2R, nL = hi ? 8 : 1, dzL = hi ? P.hook2Dz : 0.25, sec3 = (a0, a1) => sector(a0, a1, HK.hr0 - 1, HK.hr2 + 1, HK.zF - 1, J + 1);
+      for (let j = 0; j < nL; j++) { const hk1 = k(hookCS(dzL * (1 - j / nL)).revolve(SEG * 2)); LT.at.forEach((t) => { const a = t - HK.ha / 2; hooks.push(k(hk1.intersect(sec3(a + lead * j / nL, a + lead * (j + 1) / nL + (j < nL - 1 ? 1e-4 : 0))))); }); }
+      LT.at.forEach((t) => hooks.push(k(hk0.intersect(sec3(t - HK.ha / 2 + lead, t + HK.ha / 2))))); });
       // lock tab: a strip of the skin cut free on three sides (root on the anticlockwise side), with a nub under its free end that
       // rides on the base's joint face as the disc turns and drops into the base's pocket when the disc is home. Lift the tab's end to release.
       const [tr0, tr1] = P.tabR, sw = P.tabSlot, tl = P.tabLen * D2R, a0 = HK.nubA - HK.nubW / 2 - 0.6 / tr0, a1 = a0 + tl, sa = (sw + 0.6) / tr0;
@@ -600,62 +771,125 @@ export function make(M) {
     const hol = box(P.holL, P.holW, P.holH, P.holX, P.holY, zb0 - P.holH, P.holRot);
     const mod0 = box(P.modL, P.modW, P.modH, P.modX, P.modY, zb0 - P.modH, P.modRot);
     const backM = (P.back || []).map(([, x0, x1, y0, y1, d]) => box(x1 - x0, y1 - y0, d, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d));
-    const mod = U([mod0, ...backM]);
+    // solder on the coil's and its sensor's pads: 2.6 x 3.4 pads along the rim, about 1 mm proud
+    const sold = (P.solder || []).map(([x, y]) => box(2.6, 3.4, 1.0, x, y, zb0 - 1.0, Math.atan2(y, x) / D2R));
+    let mod = U([mod0, ...backM, ...sold]);
+    const soft = [], extra = {};
+    if (clamp) { const CO = P.coil, zc = zb + CO.floor;
+      extra.coil = box(CO.l, CO.w, CO.t, 0, 0, zc, CO.rot);
+      extra.foam = box(40, 20, zb0 - P.holH - (zc + CO.t), 0, 0, zc + CO.t);
+      if (tube) { const tor = (r0, r1) => k(MF.difference([k(k(k(CS.circle(r1, 48)).translate([P.tubeR, 0])).revolve(SEG * 2)), ...(r0 ? [k(k(k(CS.circle(r0, 48)).translate([P.tubeR, 0])).revolve(SEG * 2))] : [])]).translate(0, 0, P.tubeZ));
+        extra.tube = tor(P.tubeB / 2, P.tubeD / 2); extra.oil = tor(0, P.tubeB / 2 - 0.01);
+        // soft strips the tube lies on (two, at 45 deg) and padN small pads between it and the carrier
+        const st0 = k(k(k(new CS([arc(P.tubeR, 0, KR.gR, 207, 243, 6).concat(arc(P.tubeR, 0, P.tubeD / 2, 243, 207, 6))], 'Positive')).revolve(SEG * 2)).translate(0, 0, P.tubeZ)), st1 = k(k(k(new CS([arc(P.tubeR, 0, KR.gR, 297, 333, 6).concat(arc(P.tubeR, 0, P.tubeD / 2, 333, 297, 6))], 'Positive')).revolve(SEG * 2)).translate(0, 0, P.tubeZ));
+        soft.push(st0, st1); const hA = P.padL / P.tubeR / 2; for (let i = 0; i < P.padN; i++) { const a = (44 + i * 360 / P.padN) * D2R; soft.push(k(sector(a - hA, a + hA, P.tubeR - P.padW / 2, P.tubeR + P.padW / 2, P.tubeZ, KR.z0).subtract(tor(0, P.tubeD / 2)))); }
+        extra.soft = U(soft); } }
     let usb, clip = null, subParts = null, bezel = null;
     if (SB) {
       const [jx0, jx1, jw, jh] = SB.j2, [sx0, sx1, sy0, sy1, sh] = SB.small;
       subParts = { board: box(SB.x1 - SB.x0, SB.w, SB.t, (SB.x0 + SB.x1) / 2, 0, sb.bot), j2: box(jx1 - jx0, jw, jh, (jx0 + jx1) / 2, 0, sb.top),
         sock: box(SB.x1 + 0.02 - SB.sockX0, SB.sockW, SB.sockH, (SB.sockX0 + SB.x1 + 0.02) / 2, 0, sb.bot - SB.sockH), small: box(sx1 - sx0, sy1 - sy0, sh, (sx0 + sx1) / 2, (sy0 + sy1) / 2, sb.bot - sh) };
       usb = U(Object.values(subParts));
+      let screws = null;
+      if (SB.screw) { const sc = SB.screw, fix = sc.fix || 'nut', zH0 = -sc.headRecess, zTop = sb.bot - sc.seatLow, zN1 = zTop - sc.nutRoof - sc.nutCl, so = [], heads = [], sw = [], hc = [];
+        const grip = fix === 'nut' ? [zN1 - sc.nutT, zN1] : fix === 'insert' ? [zTop - sc.insL, zTop] : [zH0 - sc.len, zTop];
+        [-1, 1].forEach((s2) => { const X = sc.x, Y = s2 * sc.y;
+          // standoff: body, solder fillet and the pilot in the arm's hole, with its threaded bore open right through
+          so.push(k(MF.difference([U([cyl(sc.so / 2, sb.top, zb0, X, Y, 48), cyl(sc.soFil / 2, zb0 - 0.4, zb0, X, Y, 48), cyl(sc.pilotD / 2, zb0 - 0.01, zH0, X, Y, 48)]), cyl(sc.thread / 2 + 0.01, sb.top - 1, zH0 + 1, X, Y, 32)])));
+          heads.push(cyl(sc.headD / 2, zH0, zH0 + sc.headH, X, Y, 48)); sw.push(cyl(sc.d / 2, zH0 - sc.len, zH0 + 0.01, X, Y, 32));
+          if (fix === 'nut') sw.push(k(k(MF.cylinder(sc.nutT, sc.nutAF * 0.5774, sc.nutAF * 0.5774, 6)).translate(X, Y, zN1 - sc.nutT)));
+          else if (fix === 'insert') sw.push(cyl(sc.insHole / 2 - 0.005, grip[0], grip[1], X, Y, 48)); // the insert, drawn at its hole's size
+          hc.push(cyl(sc.headD / 2 + 0.6, zH0 - 0.6, zH0 + sc.headH + sc.headClr, X, Y, 48)); });
+        mod = U([mod, ...so]); screws = U([...heads, ...sw]);
+        out.screws = { zH0, zHeadTop: zH0 + sc.headH, zTip: zH0 - sc.len, fix, zNut: grip, so: U(so), heads: U(heads), headClear: U(hc), solid: screws };
+        subParts.board = k(MF.difference([subParts.board, ...[-1, 1].map((s2) => cyl(sc.hole / 2, sb.bot - 1, sb.top + 1, sc.x, s2 * sc.y, 32))])); usb = U([...Object.values(subParts), screws]); }
       // hold-down clip: two rails on the sub-board's top face at |y| clipY..w/2, joined by a plate just under the arm's back face
       const [cx0, cx1] = SB.clipX, zt = zb0 - SB.clipCl, zp = zt - SB.clipT, hw = SB.w / 2;
-      clip = U([box(cx1 - cx0, 2 * hw, SB.clipT, (cx0 + cx1) / 2, 0, zp), ...[-1, 1].map((s2) => box(cx1 - cx0, hw - SB.clipY, zp - sb.top + 0.01, (cx0 + cx1) / 2, s2 * (hw + SB.clipY) / 2, sb.top))]);
+      if (!SB.screw) clip = U([box(cx1 - cx0, 2 * hw, SB.clipT, (cx0 + cx1) / 2, 0, zp), ...[-1, 1].map((s2) => box(cx1 - cx0, hw - SB.clipY, zp - sb.top + 0.01, (cx0 + cx1) / 2, s2 * (hw + SB.clipY) / 2, sb.top))]);
       // port bezel: a thin plate at the socket's face with a USB-C-shaped (stadium) opening, so only the socket shows
       if (out.bez) { const b2 = out.bez, sw = SB.bezW / 2, sh = SB.bezH / 2;
         const opening = k(k(k(off(off(k(CS.square([2 * sh, 2 * sw], true)), -sh + 0.01), sh - 0.01).extrude(SB.bezT + 2)).rotate(0, 90, 0)).translate(b2.x0 - 1, 0, sb.mouth));
         const lower = rrx(b2.x0, b2.x0 + SB.bezT, b2.hy - 0.12, b2.hz - 0.12, 1.1 + SB.bezLip, sb.mouth), upper = box(SB.bezT, 2 * (sb.yw - 0.15), zb0 - SB.clipCl - (sb.floor + 0.5), b2.x0 + SB.bezT / 2, 0, sb.floor + 0.5);
+        // with screws there is no clip: the bezel is a plate on its own, dropped in front of the socket before the board goes in
+        if (SB.screw) bezel = k(MF.difference(U([lower, upper]), opening));
         // one small part: the clip on the sub-board's top face and the bezel in front of it, joined over the sub-board's front edge
-        clip = U([clip, box(b2.x0 + 0.01 - SB.clipX[1], 2 * (SB.w / 2), SB.clipT, (b2.x0 + 0.01 + SB.clipX[1]) / 2, 0, zb0 - SB.clipCl - SB.clipT),
+        else clip = U([clip, box(b2.x0 + 0.01 - SB.clipX[1], 2 * (SB.w / 2), SB.clipT, (b2.x0 + 0.01 + SB.clipX[1]) / 2, 0, zb0 - SB.clipCl - SB.clipT),
           ...[-1, 1].map((s2) => box(b2.x0 + 0.01 - SB.clipX[1], SB.w / 2 - SB.clipY, zb0 - SB.clipCl - sb.top, (b2.x0 + 0.01 + SB.clipX[1]) / 2, s2 * (SB.w / 2 + SB.clipY) / 2, sb.top)), k(MF.difference(U([lower, upper]), opening))]); }
-    } else usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
-    const pcb = ext(B, zb0, 0);
+    } else if (noUsb) usb = null;
+    else usb = k(k(k(MF.cube([P.usbD, P.usbW, P.usbH], true)).rotate(0, 0, urot)).translate(um[0] - ud[0] * P.usbD / 2, um[1] - ud[1] * P.usbD / 2, zb0 - P.usbH / 2));
+    const pcb = noUsb ? (P.holes && P.holes.length ? k(MF.difference([ext(B, zb0, 0), ...P.holes.map(([x, y]) => cyl(P.holeD / 2, zb0 - 1, 1, x, y, 32))])) : ext(B, zb0, 0)) : out.screws && P.usbMode === 'sub' ? k(MF.difference([ext(B, zb0, 0), ...[-1, 1].map((s2) => cyl(P.sub.screw.armHole / 2, zb0 - 1, 1, P.sub.screw.x, s2 * P.sub.screw.y, 48))])) : ext(B, zb0, 0);
+    // the latch disc turns hookTwist over the arm: clear the two screw heads through that whole turn (they sit under its skin)
+    if (discP && out.screws && P.usbMode === 'sub') { const sc = P.sub.screw, rr = Math.hypot(sc.x, sc.y), a0 = Math.atan2(sc.y, sc.x), m = sc.headD / 2 + 0.6, tw = P.hookTwist * D2R;
+      const carve = U([sector(-a0 - tw, a0, rr - m, rr + m, -sc.headRecess - 0.6, out.screws.zHeadTop + sc.headClr), k(out.screws.headClear.rotate(0, 0, -P.hookTwist)), out.screws.headClear]);
+      out.headCarve = k(discP.intersect(carve)).volume(); discP = k(MF.difference([discP, carve])); out.discNoNub = k(MF.difference([out.discNoNub, carve])); }
     const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
     top = clean(top); base = clean(base); cup = clean(cup); ringP = clean(ringP); discP = clean(discP);
-    out.solids = { top, base, cup, ring: ringP, disc: discP, supSkin: out.sup ? out.sup.skin : null, supBody: out.sup ? out.sup.body : null, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post) };
+    out.solids = { top, base, cup, ring: ringP, disc: discP, supSkin: out.sup ? out.sup.skin : null, supBody: out.sup ? out.sup.body : null, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post), ...extra };
 
     // ---------- checks ----------
     const iv = (a, b2) => ivol(a, b2);
-    const anyB = iv(U([hol, mod, usb, pcb]), base) > 0.05;
+    const anyB = iv(U([hol, mod, usb, pcb, extra.tube, extra.coil, extra.foam]), base) > 0.05;
+    const vTube = anyB && extra.tube ? iv(extra.tube, base) : 0, vCoil = anyB && extra.coil ? iv(U([extra.coil, extra.foam]), base) : 0;
     // the snap bead is meant to press on the base's groove when snapPre > 0 (that's what holds the ring down), so the clash check leaves the bead out
     const ringChk = !trapped && P.snapPre > 0 ? k(MF.difference([ringP, k(MF.difference(cyl(ro + hbF + 1, J - zgB - hbF - 0.3, J - zgB + hbF + 0.3, 0, 0, SEG * 2), cyl(ro - 0.01, J - zgB - hbF - 1, J - zgB + hbF + 1, 0, 0, SEG * 2)))])) : ringP;
     out.num.snapSqueeze = !trapped ? iv(ringP, base) : 0;
-    const vr = iv(ringChk, U([base, top, hol, mod, usb])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
-    const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB ? iv(usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
+    const vr = iv(ringChk, U([base, top, hol, mod, usb, extra.tube, extra.coil])), vrp = iv(ringP, pcb); if (vrp > 0.05) bad.push(`The board doesn't fit the centre ring (${vrp.toFixed(1)} mm³).`); if (vr > 0.05) bad.push(`The lock ring clashes with the base, top or board (${vr.toFixed(1)} mm³).`);
+    const vh = anyB ? iv(hol, base) : 0, vm = anyB ? iv(mod, base) : 0, vu = anyB && usb ? iv(out.screws && out.screws.fix === 'direct' ? k(MF.difference([usb, out.screws.solid])) : usb, base) : 0, vp = anyB ? iv(pcb, base) : 0, vt = iv(pcb, top);
     const zAt = (C, r) => { for (let i = 1; i < C.length; i++) { const a = C[i - 1], b2 = C[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) return a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); } return null; };
     if (2 * Rd > P.bed - 10) bad.push(`The top and base are Ø${(2 * Rd).toFixed(0)} mm, too wide for a ${P.bed} mm bed with room for a brim. Make the disk ${Math.floor((P.bed - 10) / 2)} or less in radius.`);
-    if (P.domeR <= P.bowlR) X.push(`The top dome (radius ${P.domeR}) is no bigger than the base's bowl (${P.bowlR}); make the dome wider so the lamp reads top-heavy.`);
+    if (P.baseMode === 'sweep') ok.push(`Base: the short-sweep curve, one S from the Ø${P.flat} flat to the rim's underside at r ${P.sweepE}, for contrast with the dome (Ø${2 * P.domeR}). The Ø${(2 * Rd).toFixed(0)} disk fits a ${P.bed} mm bed.`);
+    else if (P.domeR <= P.bowlR) X.push(`The top dome (radius ${P.domeR}) is no bigger than the base's bowl (${P.bowlR}); make the dome wider so the lamp reads top-heavy.`);
     else ok.push(`The top dome (Ø${2 * P.domeR}) is ${(2 * (P.domeR - P.bowlR)).toFixed(0)} mm wider than the base's bowl (Ø${2 * P.bowlR}, set by the 18650 holder), and the Ø${(2 * Rd).toFixed(0)} disk fits a ${P.bed} mm bed.`);
     if (tip + P.clr + 1 > Rd) bad.push(`The arm sticks out of the rim: its tip is at radius ${tip.toFixed(1)} and the disk at ${Rd}. Make the disk at least ${Math.ceil(tip + P.clr + 1.6)} in radius.`);
     else ok.push(`The whole board, arm included, sits inside the rim: the arm tip is ${(Rd - tip).toFixed(1)} mm in from the disk edge, and the lamp reads as round from every side.`);
     if (vh > 0.05) bad.push(`The 18650 holder hits the base (${vh.toFixed(0)} mm³ overlap). Deepen the base, widen the bowl or make it boxier (higher roundness).`); else ok.push(`The 18650 holder with its cell (a ${P.holL} × ${P.holW} × ${P.holH} mm envelope until a real MYOUNG holder is measured) clears the bowl, with ${P.depthExtra} mm under it.`);
     if (vm > 0.05) { const hit = [['ESP32 module', mod0], ...(P.back || []).map((b2, i) => [b2[0], backM[i]])].filter(([, m]) => iv(m, base) > 0.05).map(([n]) => n); bad.push(`Parts on the back of the board hit the base: ${[...new Set(hit)].join(', ') || 'see the section'}.`); }
+    else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v23).`);
     else ok.push(`Every part on the back has its pocket: the junction cluster, regulator strip, boost cluster, J1, R13 and the rows beside the holder, each 0.5 mm deeper than its tallest part. The ESP32 module sits ${(P.modH + 0.5).toFixed(1)} mm deep${out.bumpM ? `, with the base disk swelling into a smooth ${out.bumpM.toFixed(1)} mm bump under it` : ''}.`);
-    { const ga = base.minGap(antClear(0), 2), gt = top.minGap(antClear(0), 3); out.num.antGap = Math.min(ga, gt);
+    { const ga = base.minGap(antClear(0), 2), gt = Math.min(top.minGap(antClear(0), 3), clamp ? ringP.minGap(antClear(0), 3) : 3); out.num.antGap = Math.min(ga, gt);
       if (Math.min(ga, gt) < 0.99) bad.push(`Plastic comes within ${Math.min(ga, gt).toFixed(1)} mm of the ESP32's antenna end (keep 1 mm).`);
-      else ok.push(`The ESP32's antenna end hangs over the board's notch with ${Math.min(ga, gt) >= 2 ? 'more than 2' : Math.min(ga, gt).toFixed(1)} mm of air round it: the base is open under it and the top is ${(J - zb0).toFixed(1)} mm above. No metal near it.`); }
+      else ok.push(`The ESP32's antenna end hangs over the board's notch with ${Math.min(ga, gt) >= 2 ? 'more than 2' : Math.min(ga, gt).toFixed(1)} mm of air round it: the base is open under it and the top is ${(J - zb0).toFixed(1)} mm above.${tube ? ` The steel balls can roll to within ${(zb0 - P.modH - (P.tubeZ + P.ballD / 2)).toFixed(1)} mm below it, so test Wi-Fi with them gathered there.` : ' No metal near it.'}`); }
     if (vu > 0.05) bad.push(SB ? `The USB-C sub-board, its socket or J2 hits the base (${vu.toFixed(1)} mm³).` : `The USB-C receptacle hits the base (${vu.toFixed(1)} mm³).`);
     if (vp > 0.05) bad.push(`The board doesn't fit the base's pocket (${vp.toFixed(1)} mm³ overlap).`);
     if (vt > 0.05) bad.push(`The top hits the board (${vt.toFixed(1)} mm³ overlap).`);
-    if (vp <= 0.05 && vt <= 0.05) ok.push(P.armTop < 0.2 ? `The board drops into a ${P.clr} mm pocket in the base onto ${P.ledge} mm ledges along the arm's edges (broken at the antenna notch). The arm's front is flat, so the top's underside sits ${J} mm above it and keeps it down.` : `The board drops into a ${P.clr} mm pocket in the base on a ${P.ledge} mm ledge. The joint sits ${J} mm above the LED face, so the top's flat underside clears the parts on the arm.`);
+    if (vp <= 0.05 && vt <= 0.05) ok.push(clamp ? `The arm lies flat on the base from x 73 to its tip in a pocket ${P.clr} mm bigger all round, which keeps the board from turning; the top's flat underside sits ${J} mm above it.` : P.armTop < 0.2 ? `The board drops into a ${P.clr} mm pocket in the base onto ${P.ledge} mm ledges along the arm's edges (broken at the antenna notch). The arm's front is flat, so the top's underside sits ${J} mm above it and keeps it down.` : `The board drops into a ${P.clr} mm pocket in the base on a ${P.ledge} mm ledge. The joint sits ${J} mm above the LED face, so the top's flat underside clears the parts on the arm.`);
     const armRoom = zb0 - (J - P.diskT2 + P.baseWall); out.num.armRoom = armRoom;
     if (!(P.back && P.back.length) && armRoom < P.backTall + 0.3) bad.push(`Under the arm there is only ${Math.max(0, armRoom).toFixed(1)} mm below the board for parts on the back (tallest ${P.backTall} mm). Thicken the base disk to ${(P.diskT2 + P.backTall + 0.3 - armRoom).toFixed(1)} mm.`);
     if (P.armTop > J - 0.05) bad.push(`Parts on top of the arm (${P.armTop} mm) need the joint raised to ${(P.armTop + 0.3).toFixed(1)} mm or more.`);
     // plastic over the ring's recess in the top
     let over = 1e9; for (let r = rRi; r <= rR + hb + 1e-6; r += 0.2) { const z = zAt(tc.slice().reverse(), r) ?? zAt(tc, r); if (z != null) over = Math.min(over, z - (J + zr + (r < rR ? roof : 0))); }
     if (out.topFloor) over = Math.min(over, out.topFloor.z - (J + zr));
+    const clampChecks = (zRoom, SPR, latchArc, tabStrain) => {
+      // ---- the carrier, the oil ring and the one turn that holds them ----
+      const n = out.num, spr = pressSpring(P, LT, HK, HK2), nom = P.press - P.hookZCl, spread = P.zTol + 0.1, d = [nom - spread, nom, nom + spread], F = d.map((q) => Math.max(0, q) * spr.k), st = d[2] * spr.strain;
+      const mass = (re) => (P.massParts || []).filter((q) => re.test(q[0])).reduce((a, q) => a + q[1], 0), ringV = ringP.volume() * 1.27 / 1000, cupV = cup ? cup.volume() * 1.2 / 1000 : 0, pcbG = pcb.volume() * 1.85 / 1000, tg = tube ? tubeMass(P) : { total: 0 };
+      const hang = mass(/./) + ringV + cupV + pcbG + tg.total, w = hang * 9.81 / 1000, push = P.foamF + (tube ? P.padF : 0), left = [F[0] - push - w, F[1] - push - w, F[2] - push - w];
+      const old = pressSpring(P, LT, HK, null), oldF = nom * old.k;
+      n.press = { k: spr.k, strain: spr.strain, d, F, st, hang, w, push, left, torque: 0.3 * F[1] * (HK2.hr2 + P.upR[0]) / 1000, oldF };
+      if (st > 0.006) X.push(`At the tight end the latch disc stretches ${(st * 100).toFixed(2)}% where it presses on the carrier; ABS-GF is good for about 0.6% over and over. Lower the press.`);
+      if (left[0] < 0) X.push(`At the loose end of the print variation the disc presses the carrier with only ${F[0].toFixed(0)} N, less than the foam's push plus the weight that hangs from it upside down (${(push + w).toFixed(0)} N). Raise the press.`);
+      const up = [P.upR[0] - LT.rIn, LT.rIn + P.discInBand - P.upR[1]]; if (up[0] < 0 || up[1] < 0) bad.push('The carrier\'s upstand isn\'t under the latch disc\'s bore band, so the disc would press on its thin skin.');
+      // walls round the groove, from the two profiles
+      if (tube) { const h1 = P.tubeR + KR.gR * (Math.SQRT2 - 1), g = [...arc(P.tubeR, P.tubeZ, KR.gR, 315, 360, 12), [h1, KR.zTrunc], [(h1 + P.tubeR + KR.gR * Math.SQRT1_2) / 2, (KR.zTrunc + P.tubeZ - KR.gR * Math.SQRT1_2) / 2]], C = out.baseCurve; let wo = 1e9; g.forEach(([r, z]) => { for (let i = 1; i < C.length; i++) { const a = C[i - 1], b2 = C[i], ex = b2[0] - a[0], ez = b2[1] - a[1], t = Math.max(0, Math.min(1, ((r - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))); wo = Math.min(wo, Math.hypot(r - a[0] - ex * t, z - a[1] - ez * t)); } });
+        n.groove = { out: wo, in: KR.g0 - P.rimIn, slot: HK2.hr0 - HK2.cl - KR.g1, tubeUnderEsp: zb0 - P.modH - (P.tubeZ + P.tubeD / 2), room: KR.z0 - (P.tubeZ + P.tubeD / 2) };
+        if (vTube > 0.05) bad.push(`The oil ring's tube hits the base (${vTube.toFixed(1)} mm³).`);
+        if (wo < 1.6) bad.push(`Only ${wo.toFixed(2)} mm of base is left outside the oil ring's groove. Move the ring in or up.`);
+        if (n.groove.in < 2 || n.groove.slot < 1.6) bad.push(`The walls beside the oil ring's groove are too thin (${n.groove.in.toFixed(1)} mm inside, ${n.groove.slot.toFixed(1)} mm to the hook slots).`);
+        if (n.groove.room < 0.4) bad.push(`The carrier's flange is ${n.groove.room.toFixed(2)} mm above the tube: no room for the soft pads.`); }
+      if (vCoil > 0.05) bad.push(`The charging coil or its foam hits the base (${vCoil.toFixed(1)} mm³).`);
+      // the coil's leads: from the coil's end up the sloped side of the cell's hollow to each pad
+      { const a = P.coil.rot * D2R, e = P.coil.l / 2, zc = zb + P.coil.floor + P.coil.t; n.leads = (P.solder || []).map(([x, y], i) => { const o2 = (i - 1.5) * 3, p0 = [e * Math.cos(a) - o2 * Math.sin(-a) * -1, e * Math.sin(a) - o2 * Math.cos(a)]; return Math.hypot(x - p0[0], y - p0[1], zb0 - zc) + 3; }); const m = Math.max(...n.leads.slice(0, 2)); if (m > 46) X.push(`The coil's leads need about ${m.toFixed(0)} mm and are 48 mm long.`); }
+      const N = (v) => v.toFixed(0);
+      ok.push(`Lock 1, diffuser to carrier: the board drops onto the carrier's ledge with its arm in the gap (the ledge is left out beside the motion sensor and cut back behind the coil's solder pads, which reach over it), and the PC diffuser turns ${P.bayTwist}° clockwise above it. Board, cell, coil, carrier and diffuser are now one unit that can be lifted in and out by hand.`);
+      ok.push(`Lock 2, latch disc to base: that unit drops into the base (nothing snaps), centred by the cone under the board's edge and kept from turning by the arm. The disc goes over it and turns ${P.hookTwist}° clockwise. Two sets of ${LT.N} hooks go under lips in the base together: at r ${HK.hr0}–${HK.hr2.toFixed(1)} for the top's pull and at r ${HK2.hr0}–${HK2.hr2.toFixed(1)} for the carrier's. The middle hooks' leading ends ramp ${P.hook2Dz} mm over ${P.hook2Lead}°, so the turn itself draws the disc down. A spring tab at ${P.tabA}° clicks into the base at home (it stretches ${(tabStrain * 100).toFixed(1)}%); lift it to undo.`);
+      ok.push(`What holds the inside down: the carrier stands ${P.press} mm proud of the joint, so the disc's bore bends up ${d[1].toFixed(1)} mm (${d[0].toFixed(1)}–${d[2].toFixed(1)} with print variation) and presses it onto its seat with about ${N(F[1])} N (${N(F[0])}–${N(F[2])}), stretching at most ${(st * 100).toFixed(2)}%. Against that: the coil foam and tube pads push up about ${N(push)} N (assumed; choose soft foam), and upside down about ${N(hang)} g hangs from it (${w.toFixed(1)} N). That leaves ${N(left[1])} N (${N(left[0])} at worst). With only the outer hooks the same press would give ${N(oldF)} N. Turning torque about ${n.press.torque.toFixed(1)} N·m.`);
+      if (tube) ok.push(`Oil ring: a ${P.tubeD} × ${P.tubeB} mm tube at r ${P.tubeR} lies on two soft strips in its own groove, ${n.groove.out.toFixed(1)} mm of base outside it and ${n.groove.in.toFixed(1)} mm between it and the cell. The carrier's ${P.flangeT} mm flange closes the groove all the way round (a ${(KR.zBr - KR.z0).toFixed(1)} mm bridge under the ESP32) and holds the tube down through ${P.padN} soft pads, so it touches no hard plastic. The groove is a gutter, not a seal: the welded tube is what keeps the oil in.`);
+      ok.push(`Lock 3, top to disc: ${LT.N} lugs (${P.latchLugW}° each, ${P.latchBite} mm bite, ${latchArc.toFixed(0)} mm of catch) on a spring flange at r ${LT.rC1}. The top drops over them and turns ${P.latchTwist}° clockwise until it clicks over a ${P.latchBump} mm bump; a stop ends the turn. The flange bends ${SPR.d[1].toFixed(2)} mm (${SPR.d[0].toFixed(2)}–${SPR.d[2].toFixed(2)}) and presses the top onto the base with about ${N(SPR.F[1])} N (${N(SPR.F[0])}–${N(SPR.F[2])} N; ${(SPR.strain * 100).toFixed(2)}% stretch at most, ${(SPR.strainClick * 100).toFixed(2)}% over the click). ${zRoom.toFixed(2)} mm of room over the flange under the shell. Turning torque about ${SPR.torque.toFixed(1)} N·m.`);
+      ok.push(`Everything locks clockwise, so fitting the top tightens the disc, and taking it off is held by the disc's click tab. Undo in reverse: top, disc (lift the tab), then lift out the unit. The diffuser can also come out through the disc's hole with the disc on.`);
+    };
     if (disc) {
       // the latch: the lugs' squeeze when locked, clearance on the way in, and the disc against the base, ring and top
-      const vLock = iv(discP, top), vDB = iv(discP, base), vDR = iv(discP, ringP); out.num.latchSqueeze = vLock;
+      const vLock = iv(discP, top), vDB = iv(discP, base), vDRall = iv(discP, ringP), vPress = clamp ? iv(discP, k(ringP.intersect(ring(P.upR[0] - 0.01, P.upR[1] + 0.01, J - 1, KR.zUp + 0.1)))) : 0, vDR = vDRall - vPress; out.num.latchSqueeze = vLock; out.num.pressVol = vPress;
       const unl = k(discP.rotate(0, 0, -P.latchTwist)), vIn = iv(unl, top); out.num.latchEntry = vIn;
       // room over the flange's edge under the top's shell, and the spring: each lug's strip of flange as a cantilever (width its arc, length flangeL)
       const zRoom = zAt(tc.slice().reverse(), LT.rC1) - out.wallAt(LT.rC1) - LT.zTop; out.num.latchRoom = zRoom;
@@ -679,20 +913,23 @@ export function make(M) {
       if (tabStrain > 0.015) X.push(`The lock tab stretches ${(tabStrain * 100).toFixed(1)}% each time the disc goes on; make it longer or the nub shorter.`);
       if (floorB < 0.7) bad.push(`Only ${floorB.toFixed(2)} mm of the base is left under the hook slots. Thicken the base disk or make the hooks shallower.`);
       const hArc = LT.N * P.hookArc * D2R * HK.hr2;
-      ok.push(`Latch disc, no glue: a disc on the base's joint face from r ${LT.rIn.toFixed(1)} to r ${LT.rC1}, over the arm, flat on top (${P.discT} mm skin, ${P.latchTopH} mm at its hook band (r ${LT.rC0.toFixed(1)}–${LT.rF0}) and bore, ${P.discRibs} ribs). Under the band ${LT.N} hooks (${P.hookArc}° each at r ${HK.hr0}–${HK.hr2.toFixed(1)}, ${hArc.toFixed(0)} mm of catch) drop into slots in the base and turn ${P.hookTwist}° clockwise under ${P.hookLip}–${(P.hookLip + P.hookBite * HK.th).toFixed(1)} mm lips, to a stop, with ${P.hookZCl} mm of lift left. As it gets there a spring tab in the disc (${(P.tabLen * D2R * (P.tabR[0] + P.tabR[1]) / 2).toFixed(0)} mm long, at ${P.tabA}°, opposite the arm) clicks a ${P.tabNub} mm nub into a pocket in the base, so the disc can't turn back; lift the tab's end to release it (it stretches ${(tabStrain * 100).toFixed(1)}%). The disc goes on after the ring and board, and comes off before them. ${floorB.toFixed(2)} mm of base is left under the slots.`);
+      if (clamp) clampChecks(zRoom, SPR, arc, tabStrain);
+      else { ok.push(`Latch disc, no glue: a disc on the base's joint face from r ${LT.rIn.toFixed(1)} to r ${LT.rC1}, over the arm, flat on top (${P.discT} mm skin, ${P.latchTopH} mm at its hook band (r ${LT.rC0.toFixed(1)}–${LT.rF0}) and bore, ${P.discRibs} ribs). Under the band ${LT.N} hooks (${P.hookArc}° each at r ${HK.hr0}–${HK.hr2.toFixed(1)}, ${hArc.toFixed(0)} mm of catch) drop into slots in the base and turn ${P.hookTwist}° clockwise under ${P.hookLip}–${(P.hookLip + P.hookBite * HK.th).toFixed(1)} mm lips, to a stop, with ${P.hookZCl} mm of lift left. As it gets there a spring tab in the disc (${(P.tabLen * D2R * (P.tabR[0] + P.tabR[1]) / 2).toFixed(0)} mm long, at ${P.tabA}°, opposite the arm) clicks a ${P.tabNub} mm nub into a pocket in the base, so the disc can't turn back; lift the tab's end to release it (it stretches ${(tabStrain * 100).toFixed(1)}%). The disc goes on after the ring and board, and comes off before them. ${floorB.toFixed(2)} mm of base is left under the slots.`);
       ok.push(`Top on the disc: ${LT.N} lugs (${P.latchLugW}° each, ${P.latchBite} mm bite, ${arc.toFixed(0)} mm of catch, ${(arc / arc0).toFixed(1)}× the old ring lock's) on a spring flange: the disc's ${P.discT} mm skin alone for the last ${P.flangeL} mm to its edge, slit at each lug's ends. The top drops over the lugs through ${LT.N} gaps in a lip inside its solid rim (${P.latchTip} mm at its tip, its top rising outward at ${P.latchAng}°) and turns ${P.latchTwist}° clockwise. The lugs sit ${P.latchPre} mm lower than the lip's top, so the flange bends ${SPR.d[1].toFixed(2)} mm (${SPR.d[0].toFixed(2)}–${SPR.d[2].toFixed(2)} across ±${SPR.tol.toFixed(2)} mm of print variation (±${P.zTol} in height, ±${P.rTol} in radius) and the hooks' ${SPR.play[0].toFixed(2)}–${SPR.play[1].toFixed(2)} mm of lift) and presses the top onto the base with about ${SPR.F[1].toFixed(0)} N (${SPR.F[0].toFixed(0)}–${SPR.F[2].toFixed(0)} N; flange stretch ${(SPR.strain * 100).toFixed(2)}% at most, ${(SPR.strainClick * 100).toFixed(2)}% over the click). Each lug's tail drops off a ${P.latchBump} mm bump as it gets home: that's the click. A stop ends the turn. The sloped faces centre the top on the disc, and the hooks' sloped faces centre the disc on the base, once the flange is pressing. ${zRoom.toFixed(2)} mm over the flange under the shell. Turning torque about ${SPR.torque.toFixed(1)} N·m.`);
-      ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore, and snaps into the base with slotted fingers (${out.fingerLen.toFixed(1)} mm) and a ${P.snapB} mm bead. ${P.ringSeat ? `It hangs ${P.ringSeat} mm above its seat in the base.` : `It sits on a cone in the base under its ledge, straight below the board's edge, which centres it`}${P.snapPre > 0 ? `${P.ringSeat ? ' T' : ', and t'}he fingers stay bent ${P.snapPre} mm once it's home, pulling it down onto that seat, so the ring, board and diffuser can't rattle.` : '.'} The diffuser twists out through the latch disc's hole; the ring and board come out once the disc is off (the arm is under it).`);
+      ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore, and snaps into the base with slotted fingers (${out.fingerLen.toFixed(1)} mm) and a ${P.snapB} mm bead. ${P.ringSeat ? `It hangs ${P.ringSeat} mm above its seat in the base.` : `It sits on a cone in the base under its ledge, straight below the board's edge, which centres it`}${P.snapPre > 0 ? `${P.ringSeat ? ' T' : ', and t'}he fingers stay bent ${P.snapPre} mm once it's home, pulling it down onto that seat, so the ring, board and diffuser can't rattle.` : '.'} The diffuser twists out through the latch disc's hole; the ring and board come out once the disc is off (the arm is under it).`); }
     } else {
     if (!lug) bad.push('The twist-lock lugs and their entry channels collide with the arm or the USB-C gap in the ring. Move the USB-C or narrow the lugs.');
     if (over < 1) bad.push(`Only ${Math.max(0, over).toFixed(1)} mm of the top is left over the lock ring's recess. Raise the blend or the slope, or thicken the top disk.`);
     else if (!trapped) ok.push(`Centre ring: holds the board on its ledge and the PC diffuser twisted into its bore. Its top has 3 lugs (${P.lugW}° each): the top drops over them through 3 channels and turns ${P.twist}° until it clicks. Below the ledge it has slotted fingers (${out.fingerLen.toFixed(1)} mm) with a 45° bead that snap into a groove in the base. The arm passes through a gap in the ring. ${over.toFixed(1)} mm of the top covers the recess.`);
     }
+    if (clamp && disc && P.modSup) X.push('The supports modelled here for the top are still the older two-part ones (round 4). Print the top from the Bambu project with the one-piece support, not from these support files.');
+    if (clamp) out.baseSup = { r0: KR.rW - 0.6, r1: KR.g0 + 0.6, z0: KR.z0 - 1.5, z1: J, coil: { z0: zb + P.coil.floor - 0.4, z1: zb + P.coil.floor + 4 } };
     if (cup) {
       const vl = iv(ledM, cup), gap = cup.minGap(top, 3), vd = gap < 0.05 ? iv(cup, top) : 0;
       out.num.cupGap = gap;
       if (vl > 0.01) bad.push('The diffuser touches the LEDs.');
       if (vd > 0.01 || gap < 0.6) bad.push(`The diffuser cup comes within ${gap.toFixed(1)} mm of the dome. Lower the gap, or make the dome taller or wider.`);
-      else ok.push(`The PC diffuser twists into the ring: its 3 lugs drop down channels in the ring's bore and turn ${P.bayTwist}° to lock, so nothing is screwed into the PC and the board's peg holes go unused. It stays ${gap >= 3 ? 'more than 3' : gap.toFixed(1)} mm clear of the dome, with its plate ${P.cupGap} mm above the LED tops.`);
+      else ok.push(`The PC diffuser twists into the ring: its 3 lugs drop down channels in the ring's bore and turn ${P.bayTwist}° to lock, so nothing is screwed into the PC. It stays ${gap >= 3 ? 'more than 3' : gap.toFixed(1)} mm clear of the dome, with its plate ${P.cupGap} mm above the LED tops.`);
       const vcr = iv(cup, ringP); out.num.clampVol = vcr; if (!spring && vcr > 6) bad.push(`The diffuser's lugs bite too deep into the ring (${vcr.toFixed(1)} mm³). Lower the clamp.`);
       if (!bay) bad.push('The diffuser lugs and their turn collide with the arm gap in the ring. Narrow the lugs or the turn.');
       let lc = 1e9; L.forEach(l => { lc = Math.min(lc, Rc - P.cupWall - (Math.hypot(l.x, l.y) + P.ledW * 0.71)); }); out.num.ledCup = lc; if (lc < 0.3) bad.push(`The diffuser wall comes within ${lc.toFixed(1)} mm of the outer LEDs.`);
@@ -701,9 +938,9 @@ export function make(M) {
     const pr = P.prt || {}, mt = P.mat || {}, nz = (k2) => (pr[k2] && pr[k2].n) || 0.8, lwP = (k2) => (pr[k2] && pr[k2].lw) || 0.82, lh = (k2) => (pr[k2] && pr[k2].h) || 0.24;
     const mName = (k2) => (mt[k2] && mt[k2].name) || 'this material', rep = (k2) => (mt[k2] && mt[k2].rep) || 2, single = (k2) => (mt[k2] && mt[k2].strain) || 3;
     const pc = (v) => (v * 100).toFixed(1) + '%';
-    ok.push(`No screws: the board drops into the centre ring onto a ${P.ledgeW} mm ledge, keyed by the arm in the ring's gap, and the PC diffuser twisted in above it holds it down. The standoffs and peg holes aren't needed. Keep the PCB's edge clear of parts: on the front from r ${out.keepout.front[0].toFixed(1)} and on the back from r ${out.keepout.back[0].toFixed(1)} out to the edge.`);
+    if (!clamp) ok.push(`${SB && SB.screw ? 'No screws in the circle' : 'No screws and no glue'}: the board drops into the centre ring onto a ${P.ledgeW} mm ledge, keyed by the arm in the ring's gap, and the PC diffuser twisted in above it holds it down. ${SB && SB.screw ? 'The circle has no standoffs or peg holes; the two standoffs are on the arm.' : "The standoffs and peg holes aren't needed."} Keep the PCB's edge clear of parts: on the front from r ${out.keepout.front[0].toFixed(1)} and on the back from r ${out.keepout.back[0].toFixed(1)} out to the edge.`);
     if (trapped) ok.push(`Trapped ring: nothing has to flex. The ring sits in the base's recess and the top twist-locks onto a collar on the base, pinning the ring between them with ${P.roofCl} mm to spare. Any of the filaments will do for the ring, ABS-GF included.`);
-    else {
+    else if (!clamp) {
       const eF = 1.5 * P.fingerT * P.snapB / Math.max(0.5, out.fingerLen) ** 2; out.num.fingerStrain = eF;
       const msg = `Snap fingers: ${out.fingerLen.toFixed(1)} mm long, ${(+P.fingerT).toFixed(2)} mm thick, bead ${hbF.toFixed(2)} mm (${P.snapB} mm past the ${P.baseRingCl} mm clearance), so they bend ${P.snapB} mm and stretch ${pc(eF)} each time the ring clicks in${P.snapPre > 0 ? `, and stay bent ${P.snapPre} mm (${pc(1.5 * P.fingerT * P.snapPre / Math.max(0.5, out.fingerLen) ** 2)}) while it's in` : ''}.`;
       if (eF > single('ring') / 100) bad.push(`${msg} ${mName('ring')} only takes about ${single('ring')}% before it cracks. Print the ring in PETG or PC, thin the fingers, make them longer (ring depth) or the bead smaller, or switch to the trapped ring.`);
@@ -743,17 +980,17 @@ export function make(M) {
       out.num.shoulderLedge = worst; out.num.cavEnd = rEnd;
       // air over the touch pad (the hollow may reach over its inner end)
       const zBotAt = (r) => { let best = null; out.cavPolys.forEach((Q) => { for (let i = 0; i < Q.length; i++) { const a = Q[(i + Q.length - 1) % Q.length], b2 = Q[i]; if ((a[0] - r) * (b2[0] - r) <= 0 && a[0] !== b2[0]) { const z = a[1] + (b2[1] - a[1]) * (r - a[0]) / (b2[0] - a[0]); if (best == null || z < best) best = z; } } }); return best; };
-      let padAir = 0, padSolid = P.touchX0; for (let r = P.touchX0; r <= tip; r += 0.5) { const zu = zTopAt(r), zl = zBotAt(r); if (zu != null && zl != null && zu - zl > padAir) padAir = zu - zl; if (zu != null) padSolid = r + 0.5; }
+      let padAir = 0, padSolid = tNear; for (let r = tNear; r <= tip; r += 0.5) { const zu = zTopAt(r), zl = zBotAt(r); if (zu != null && zl != null && zu - zl > padAir) padAir = zu - zl; if (zu != null) padSolid = r + 0.5; }
       out.num.padAir = padAir;
       if (padAir > 1.2) X.push(`The hollow reaches over the touch pad with up to ${padAir.toFixed(1)} mm of air in it; touch may weaken there. It's solid over the pad from x ${padSolid.toFixed(0)} out.`);
       else if (padAir > 0) ok.push(`Touch: the hollow ends over the pad's inner end (at most ${padAir.toFixed(1)} mm of air, to x ${padSolid.toFixed(0)}); from there to the tip the rim is solid.`);
       if (disc) {
-        ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle) from the crown out to the latch at r ${rEnd.toFixed(0)}, open underneath (no floor plate), so nothing is trapped inside. From the latch to the edge (${(Rd - rEnd).toFixed(0)} mm) it's solid, ${(zAt(tc.slice().reverse(), rEnd) - J).toFixed(1)} mm thick at the latch, ${(zAt(tc, Math.min(Rd - 1, P.touchX0)) - J).toFixed(1)} mm or less over the touch pad, so touch goes straight through plastic.`);
+        ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle) from the crown out to the latch at r ${rEnd.toFixed(0)}, open underneath (no floor plate), so nothing is trapped inside. From the latch to the edge (${(Rd - rEnd).toFixed(0)} mm) it's solid, ${(zAt(tc.slice().reverse(), rEnd) - J).toFixed(1)} mm thick at the latch, ${(zAt(tc, Math.min(Rd - 1, tNear)) - J).toFixed(1)} mm or less over the touch pad, so touch goes straight through plastic.`);
         if (out.sup) { const S2 = out.sup, vS = S2.skin ? iv(S2.skin, top) : 0, vB = S2.body ? iv(S2.body, top) : 0; out.num.supClash = vS + vB; out.num.supSkinVol = S2.skin ? S2.skin.volume() : 0; out.num.supBodyVol = S2.body ? S2.body.volume() : 0;
           if (vS + vB > 0.5) bad.push(`The modelled supports overlap the top (${(vS + vB).toFixed(1)} mm³).`);
           ok.push(`Modelled supports, flatter than ${P.supA}° underneath: under the crown out to r ${S2.rA.toFixed(0)}, and under the shoulder from r ${S2.rB.toFixed(0)} to r ${S2.rMax.toFixed(1)} (in ${P.supSlits} pieces). A ${P.supSkin} mm skin of support material touches the top; under it a body of another filament stands on the bed, ${P.supXY} mm clear of the top's sides. The top is open underneath, so they come out from below. The steep middle (r ${S2.rA.toFixed(0)}–${S2.rB.toFixed(0)}) prints on its own.`); }
       } else
-      ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle), easing to ${P.rimWall} mm toward the rim, from the crown out to r ${rEnd.toFixed(0)}, over a ${P.floorT} mm floor plate (${P.rimFloorT} mm toward the rim) on the joint plane that carries the lock ring out to the rim and covers the arm. The last ${(Rd - rEnd).toFixed(0)} mm to the edge are solid, ${(zAt(tc, Math.min(Rd - 1, P.touchX0)) - J).toFixed(1)} mm or less over the touch pad, so touch still goes straight through plastic.`);
+      ok.push(`Top: one ${t} mm wall (${Math.round((t - lwT) / (lwT - h * (1 - Math.PI / 4))) + 1} lines on the ${nz('top')} mm nozzle), easing to ${P.rimWall} mm toward the rim, from the crown out to r ${rEnd.toFixed(0)}, over a ${P.floorT} mm floor plate (${P.rimFloorT} mm toward the rim) on the joint plane that carries the lock ring out to the rim and covers the arm. The last ${(Rd - rEnd).toFixed(0)} mm to the edge are solid, ${(zAt(tc, Math.min(Rd - 1, tNear)) - J).toFixed(1)} mm or less over the touch pad, so touch still goes straight through plastic.`);
       const hf = 0.04, wf = worst * hf / h; out.num.shoulderLedgeFine = wf;
       if (!(disc && out.sup)) (wf > 2 * lwT ? X : ok).push(`Printed rim-down, the wall's underside in the shoulder steps in up to ${worst.toFixed(2)} mm a layer at ${h} mm layers but only ${wf.toFixed(2)} mm at the ${hf} mm layers it gets there (at r ${wr.toFixed(0)}), ${wf > 2 * lwT ? 'more than two lines: expect a rough underside' : 'within two lines, so it prints without support'}. ${out.crownSup ? `The crown's middle Ø${(2 * rSup).toFixed(0)} mm is flatter than ${P.crownSupA}° underneath and closes over, so it needs support from the bed, up through the open middle: load domelab-top-crown-support-enforcer.stl as a support enforcer.` : 'The crown is steep enough to close without support.'}`);
       { // where the outside is shallower than 30 deg each layer shows as a ring (the 10 Dec sample: crown and shoulder). Give the
@@ -775,8 +1012,8 @@ export function make(M) {
     { // smoothness on the 0.8 nozzle: visible edges rounded at least two lines wide; shallow slopes step h / tan(slope) per layer
       const lwB = lwP('base'), hB = lh('base'), rads = [['rim bead', rho], ['bowl blend', P.blend2]].concat(SB ? [['port mouth', P.portRound], ['keel nose', P.podNoseBlend], ['keel flanks', P.podBlend]] : []);
       const [mn, mr] = rads.reduce((a, b) => (b[1] < a[1] ? b : a)), st = (h) => (h / Math.tan(20 * D2R)).toFixed(2);
-      (mr >= 2 * lwB ? ok : X).push(`Smooth on the ${nz('base')} mm nozzle: the smallest visible rounding is the ${mn} at R${(+mr).toFixed(1)}, ${mr >= 2 * lwB ? 'at least' : 'under'} two ${lwB} mm lines. Slopes flatter than 20° (the keel's flanks, the rim's eased edge, the dome's crown) step ${st(hB)} mm per ${hB} mm layer; variable layer height down to 0.08 mm there cuts that to ${st(0.08)} mm.`); }
-    const zPad0 = (() => { const rp = (P.touchX0 + tip) / 2; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
+      (mr >= 2 * lwB ? ok : X).push(`Smooth on the ${nz('base')} mm nozzle: the smallest visible rounding is the ${mn} at R${(+mr).toFixed(1)}, ${mr >= 2 * lwB ? 'at least' : 'under'} two ${lwB} mm lines. Slopes flatter than 20° (${SB ? "the keel's flanks, " : ''}the rim's eased edge, the dome's crown) step ${st(hB)} mm per ${hB} mm layer; variable layer height down to 0.08 mm there cuts that to ${st(0.08)} mm.`); }
+    const zPad0 = (() => { const rp = (tNear + tip) / 2; for (let i = 1; i < tc.length; i++) { const a = tc[i - 1], b = tc[i]; if ((a[0] - rp) * (b[0] - rp) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (rp - a[0]) / (b[0] - a[0]); } return J + P.diskT; })();
     out.num.usbReach = SB ? 0 : reach;
     if (SB) {
       const px0 = SB.x1 + 0.02 + SB.bezT + 0.01, plug = box(Rd + 10 - px0, SB.plugW, SB.plugH, (Rd + 10 + px0) / 2, 0, sb.mouth - SB.plugH / 2), vpl = iv(plug, bezel ? U([base, bezel]) : base), deep = Rd - SB.x1;
@@ -784,21 +1021,42 @@ export function make(M) {
       if (vpl > 0.05) bad.push(`A USB-C plug can't seat: its overmould (${SB.plugW} × ${SB.plugH} mm) hits the base on the way in (${vpl.toFixed(1)} mm³).`);
       else ok.push(`USB-C: the socket's on the sub-board in a small pod under the arm (${(out.chin.xF - out.chin.x0).toFixed(0)} mm long, ${out.chin.depth.toFixed(1)} mm below the rim), mouth facing out along the arm. Only a ${SB.slotW} × ${SB.slotH} mm slot in the pod's end shows it; the rest of the rim's underside is flat, and a plug (overmould up to ${SB.plugW} × ${SB.plugH}) slides in under the rim, ${deep.toFixed(1)} mm in from its edge, with ${(zDisk - (sb.mouth + SB.plugH / 2)).toFixed(1)} mm to spare above it.`);
       const vc = clip ? iv(clip, U([base, pcb, usb, mod])) : 0, gc = clip ? clip.minGap(pcb, 1) : 0;
-      if (vc > 0.05) bad.push(`The sub-board clip hits the board, the sub-board or the base (${vc.toFixed(1)} mm³).`);
+      if (SB.screw) {
+        // screws: enough thread caught, heads clear under the disc, nothing fouling, and nothing opening to the outside
+        const sc = SB.screw, Q = out.screws, Z = out.screwZ, fix = Z.fix, tipC = Q.zTip - sc.seatLow, past = Q.zNut[0] - tipC, room = tipC - Z.zTip, eng = Math.max(0, Q.zNut[1] - Math.max(Q.zNut[0], tipC));
+        const hard = fix === 'direct' ? k(Q.solid.intersect(box(400, 400, 40, 0, 0, Z.zTop + 0.01))) : Q.solid; // direct: the thread is meant to bite the pilot hole
+        const vs = iv(U([Q.so, hard]), U([base, pcb])), vb = bezel ? iv(bezel, U([base, pcb, usb, mod])) : 0, vd = discP ? iv(Q.heads, discP) + iv(Q.heads, k(discP.rotate(0, 0, P.hookTwist))) : 0;
+        const gd = discP ? Q.heads.minGap(discP, 3) : 9, under = out.chin ? Z.zTip - out.chin.z : 9, need = fix === 'nut' ? sc.nutT : fix === 'insert' ? Math.min(sc.insL, 2.0) : 3.5, caught = eng >= need - 1e-6 && (fix !== 'nut' || past >= 0.3);
+        out.num.screw = { fix, past, eng, room, clash: vs, headGap: gd, headTop: Q.zHeadTop, underHole: under, wall: Z.wall, carve: out.headCarve || 0 };
+        if (vs > 0.05) bad.push(`The screws, ${fix === 'nut' ? 'nuts' : fix === 'insert' ? 'inserts' : 'heads'} or standoffs hit the base or the board (${vs.toFixed(1)} mm³).`);
+        if (vd > 0.01) bad.push(`The latch disc hits the screw heads as it goes on or turns (${vd.toFixed(2)} mm³).`);
+        if (vb > 0.05) bad.push(`The port bezel hits the board, the sub-board or the base (${vb.toFixed(1)} mm³).`);
+        if (!caught) bad.push(fix === 'nut' ? `The M${sc.d} × ${sc.len} screws don't reach through their nuts (${past.toFixed(1)} mm past; they need 0.3). Use a longer screw.` : `The M${sc.d} × ${sc.len} screws only catch ${eng.toFixed(1)} mm of thread (they need ${need.toFixed(1)}). Use a longer screw.`);
+        if (room < 0.2) bad.push(`The M${sc.d} × ${sc.len} screws would bottom in their holes (${room.toFixed(1)} mm of room).`);
+        if (under < P.baseWall * 0.7) X.push(`Only ${under.toFixed(1)} mm of base is left under the screw holes.`);
+        if (fix === 'nut' && Z.wall < 0.8) X.push(`Only ${Z.wall.toFixed(2)} mm of wall is left between the nut slots and the socket's trench.`);
+        if (fix === 'insert' && Z.wall < sc.insWall - 1e-6) X.push(`Only ${Z.wall.toFixed(2)} mm of plastic is left between the insert holes and the socket's trench (their maker asks for ${sc.insWall}).`);
+        const how = fix === 'insert' ? `into a brass heat-set insert (M${sc.d} × ${sc.insL}, Ø${sc.insOD}) melted into a blind Ø${sc.insHole} hole in the shoulder, flush with its top, catching ${eng.toFixed(1)} mm of thread. The sub-board sits on the inserts, so the clamp is metal on metal: head, standoff, sub-board, insert. ${Z.wall.toFixed(1)} mm of plastic is left between each hole and the socket's trench (the insert's maker asks for ${sc.insWall})`
+          : fix === 'direct' ? `straight into a blind Ø${sc.pilot} hole in the shoulder, cutting its own thread, ${eng.toFixed(1)} mm deep. No insert and no nut; the thread in the print is good for a few goes, and the hole will want opening up with a 1.6 mm drill after printing on a 0.8 mm nozzle`
+          : `into an M${sc.d} nut in the base, ${past.toFixed(1)} mm past the nut. Each nut goes in from above before the sub-board: down a shaft in the shoulder (x ${Z.shaft[0].toFixed(1)}–${Z.shaft[1].toFixed(1)}), then ${(Z.shaft[1] - Z.shaft[0]).toFixed(0)} mm sideways under a ${sc.nutRoof} mm roof, where it drops ${sc.nutLip} mm into its pocket and stays; the pocket's walls stop it turning. The sub-board covers the shafts, with ${Z.wall.toFixed(2)} mm of wall between the nuts and the socket's trench`;
+        if (vs <= 0.05 && vd <= 0.01 && caught && room >= 0.2) ok.push(`Two hidden screws hold the USB-C sub-board and the arm (board v9), and nothing shows outside. An M${sc.d} × ${sc.len} button-head screw goes down through each standoff on the arm (x ${sc.x}, y ±${sc.y}; the standoff's M${sc.thread} thread is only a sleeve), through the sub-board, ${how}. The head sits on the standoff's top in the arm's ${sc.armHole} mm hole and ends ${Q.zHeadTop.toFixed(1)} mm above the arm, ${gd.toFixed(2)} mm clear under the latch disc through its whole turn. The sub-board (${SB.w} mm wide) sits on two solid shoulders from ${SB.sup} mm either side of the socket, set ${sc.seatLow} mm low so the screws pull the stack down, and the arm's seat is ${sc.relief} mm lower from x ${sc.reliefX[0]} to ${sc.reliefX[1]}. The holes are blind, with ${under.toFixed(1)} mm of base under them. Stops behind the sub-board and the wall in front back the screws up. The port bezel (a ${SB.bezT} mm plate with a USB-C-shaped opening) is a loose cosmetic plate.`);
+      } else if (vc > 0.05) bad.push(`The sub-board clip hits the board, the sub-board or the base (${vc.toFixed(1)} mm³).`);
       else ok.push(`Sub-board held with no screws: it sits on two ledges under its long edges (|y| ${SB.sup} to ${(SB.w / 2).toFixed(1)}, clear of the socket), stops behind its back end take the plug going in (clear of the FPC fold), and the corners beside the port slot take it coming out. A small USB-C clip sits on its top face ${gc.toFixed(2)} mm under the arm, so the arm keeps it down, and its front is the port bezel: a 0.48 mm plate with a USB-C-shaped opening, so only the socket shows. One part; print it with the ring.`);
-      const fold = box(SB.fold[1] - SB.fold[0], 2 * SB.fold[2], zb0 - sb.top, (SB.fold[0] + SB.fold[1]) / 2, 0, sb.top), vf = iv(fold, U([base, clip]));
+      const fold = box(SB.fold[1] - SB.fold[0], 2 * SB.fold[2], zb0 - sb.top, (SB.fold[0] + SB.fold[1]) / 2, 0, sb.top), vf = iv(fold, clip ? U([base, clip]) : base);
       if (vf > 0.05) bad.push(`The FPC fold space (x ${SB.fold[0]} to ${SB.fold[1]}) has plastic in it (${vf.toFixed(1)} mm³).`);
-    } else if (reach >= 15) bad.push(P.usbMode === 'arm' ? `The USB-C on the arm's edge (x = ${P.usbX}) faces sideways into the rim and ends up ${reach.toFixed(0)} mm inside it, so no plug can reach it. With the arm hidden in the rim, only the arm tip reaches the rim edge.` : `The USB-C on the board's circle edge (${P.usbA}°) ends up ${reach.toFixed(0)} mm inside the rim, so no plug can reach it.`);
+    } else if (noUsb) { /* charged through the coil, flashed from a separate board */ }
+    else if (reach >= 15) bad.push(P.usbMode === 'arm' ? `The USB-C on the arm's edge (x = ${P.usbX}) faces sideways into the rim and ends up ${reach.toFixed(0)} mm inside it, so no plug can reach it. With the arm hidden in the rim, only the arm tip reaches the rim edge.` : `The USB-C on the board's circle edge (${P.usbA}°) ends up ${reach.toFixed(0)} mm inside the rim, so no plug can reach it.`);
     else if (reach > 1.5) X.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge; the plug goes into a ${P.plugW} × ${P.plugH} mm notch, which takes most cables but not a chunky overmold.`);
     else ok.push(`The USB-C mouth sits ${reach.toFixed(1)} mm inside the rim edge, under a small notch.`);
-    if (!SB) { const ux0 = Math.max(um[0], um[0] - ud[0] * P.usbD) + (P.usbMode === 'arm' ? P.usbW / 2 : 0); if (ux0 > P.touchX0 - 1.5) X.push(`The USB-C reaches into the touch electrode (which starts at x = ${P.touchX0}); its grounded shell would swamp the touch reading.`); }
-    if (P.win === 'solid') { const [a, b] = out.num.padPlastic, msg = `Touch pad: under the solid rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${a.toFixed(1)} to ${b.toFixed(1)} mm of plastic ${J} mm above the pad. Nothing shows from outside, with no pocket or post.`;
+    if (!SB && !noUsb) { const ux0 = Math.max(um[0], um[0] - ud[0] * P.usbD) + (P.usbMode === 'arm' ? P.usbW / 2 : 0); if (ux0 > P.touchX0 - 1.5) X.push(`The USB-C reaches into the touch electrode (which starts at x = ${P.touchX0}); its grounded shell would swamp the touch reading.`); }
+    if (P.win === 'solid') { const [a, b] = out.num.padPlastic, msg = `Touch pad: under the solid rim over the arm tip (x ${tNear} to ${tip.toFixed(0)}), ${a.toFixed(1)} to ${b.toFixed(1)} mm of plastic ${J} mm above the pad. Nothing shows from outside, with no pocket or post.`;
       if (b > 5) bad.push(`${msg} That's too thick for touch: move the pad further out onto the flat of the rim, or use the skin option.`); else if (b > 3.5) X.push(`${msg} Over 3.5 mm is on the thick side for touch; tune the threshold carefully, or move the pad further out.`); else ok.push(`${msg} Re-tune the touch threshold for the plastic.`); }
     else if (P.win === 'open') ok.push(`Touch: the rim has a window over the bare electrode at the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), ${P.winLap} mm inside its edge; the finger sits in a dish about ${(zPad0 - 0).toFixed(1)} mm deep.`);
     else if (out.num.padAir > 1.5 && !P.touchPost) bad.push(`Touch pad: the rim's surface over the pad is up to ${(out.num.padAir + P.skin + J).toFixed(1)} mm above it, so a finger on the skin is ${out.num.padAir.toFixed(1)} mm of air plus the skin away from the electrode; touch won't register. Turn on the conductive touch post, or move the pad onto the flat of the rim.`);
     else if (out.num.padAir > 1.5) ok.push(`Touch pad: concealed under a ${P.skin} mm skin of the rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}); nothing shows from outside. The rim stands up to ${(out.num.padAir + P.skin + J).toFixed(1)} mm over the pad there, so a post of conductive filament fills the pocket from ${J} mm over the pad to the skin and carries the touch down. It prints with the top (second filament) or on its own and presses in. Re-tune the touch threshold.`);
     else ok.push(`Touch pad: concealed under the rim over the arm tip (x ${P.touchX0} to ${tip.toFixed(0)}), under a ${P.skin} mm skin that follows the rim's surface, so nothing shows from outside. Printed rim-down, the skin is the last ${Math.round(P.skin / ((P.prt && P.prt.top && P.prt.top.h) || 0.24))} layers over a shallow bridged pocket. Re-tune the touch threshold for the plastic.`);
-    ok.push(`Printing: ${disc ? 'the top rim-down on its modelled supports, the latch disc upside down, ' : 'the top rim-down, '}the centre ring flat side down, the cup plate-down, and the base upside down (joint face on the bed), all without slicer supports. The bowl's inside closes in at ${P.ovhA || 55}° round the holder and ends in a short bridge, and near the board it follows the board outline, closing in at 50° as it deepens.`);
+    if (clamp) ok.push(`Printing: the top rim-down on its supports, the latch disc upside down, the carrier on its flat flange with nothing under it, the diffuser plate-down, and the base upside down. The base needs Support for ABS in two places, both open to reach: under the carrier's seat (the ring r ${P.rimIn}–${(KR.g0).toFixed(1)}, ${(J - zL0).toFixed(1)} mm up, which starts in mid-air) and under the coil pocket's floor (${P.coil.l + 2 * P.coil.cl} × ${P.coil.w + 2 * P.coil.cl} mm, up through the cell's hollow). domelab-base-support-enforcer.stl marks both. The groove closes over a ${(2 * KR.gR * (Math.SQRT2 - 1)).toFixed(1)} mm bridge on its own.`);
+    else ok.push(`Printing: ${disc ? 'the top rim-down on its modelled supports, the latch disc upside down, ' : 'the top rim-down, '}the centre ring flat side down, the cup plate-down, and the base upside down (joint face on the bed), all without slicer supports. The bowl's inside closes in at ${P.ovhA || 55}° round the holder and ends in a short bridge, and near the board it follows the board outline, closing in at 50° as it deepens.`);
     const bb = [top, base, ringP].map(m => m.boundingBox());
     const mn = [0, 1, 2].map(i => Math.min(...bb.map(b => b.min[i]))), mx = [0, 1, 2].map(i => Math.max(...bb.map(b => b.max[i])));
     out.num.size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
@@ -826,6 +1084,7 @@ export function make(M) {
       const bA = area(B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a))), bc2 = (() => { let sx = 0, sy = 0, sa = 0; const pl = B.toPolygons().reduce((a, p) => (Math.abs(area(p)) > Math.abs(area(a)) ? p : a)); for (let i = 0; i < pl.length; i++) { const p0 = pl[i], p1 = pl[(i + 1) % pl.length], cr = p0[0] * p1[1] - p1[0] * p0[1]; sa += cr; sx += (p0[0] + p1[0]) * cr; sy += (p0[1] + p1[1]) * cr; } return [sx / (3 * sa), sy / (3 * sa)]; })();
       add('Board (FR-4, 1.6 mm)', Math.abs(bA) * P.pcbT * 1.85 / 1000, [bc2[0], bc2[1], zb0 / 2]);
       (P.massParts || []).forEach(([n, g, x, y, z]) => add(n, g, [x === 'hol' ? P.holX : x === 'mod' ? P.modX : x, y === 'hol' ? P.holY : y === 'mod' ? P.modY : y, z === 'hol' ? zb0 - P.holH / 2 : z]));
+      if (tube) { const t = tubeMass(P); add('Oil ring: tube', t.tube, [0, 0, P.tubeZ]); add('Oil ring: oil', t.oil, [0, 0, P.tubeZ]); add(`Oil ring: ${P.ballN} steel balls`, t.balls, [0, 0, P.tubeZ]); }
       let tot = parts.reduce((a, q) => a + q.g, 0), cg = [0, 1, 2].map((i) => parts.reduce((a, q) => a + q.g * q.c[i], 0) / tot);
       // ballast: print the base solid (100% infill) on the side away from the arm, from the far edge in, until the CG is centred.
       // The base's bowl is already mostly solid plastic printed at low infill (its hollow only closes in at 50 degrees), so
@@ -845,8 +1104,10 @@ export function make(M) {
       }
       out.mass = { parts, total: tot, cg };
       // standing on the bowl's flat spot: how far the CG sits off the axis, how hard a touch on the pad tips it, and what would centre it
-      const rf = Math.max(0.5, out.baseCurve ? P.flat / 2 : 8), d = Math.hypot(cg[0], cg[1]), h = cg[2] - zb, rp = (P.touchX0 + tip) / 2;
+      const rf = Math.max(0.5, out.baseCurve ? P.flat / 2 : 8), d = Math.hypot(cg[0], cg[1]), h = cg[2] - zb, rp = (tNear + tip) / 2;
       const fTip = tot * (rf - cg[0]) / (rp - rf), xb = -(R + 2), ballast = Math.max(0, tot * cg[0] / (-xb - 0 + 1e-9) * 1);
+      if (tube) { out.lean = leanOf(P, tc, J, tot, cg[2]); const t = tubeMass(P), sh = (t.balls - t.lift) * out.lean.rb / tot; out.mass.fTipBalls = tot * (rf - sh) / (rp - rf); out.lean.shift = sh;
+        ok.push(`Balls: ${P.ballN} steel balls of ${P.ballD} mm (${t.balls.toFixed(0)} g) with ${t.oil.toFixed(0)} g of oil. Resting on its dome, the lamp leans about ${out.lean.deg.toFixed(0)}° toward wherever they gather${out.lean.rim ? ', onto its rim' : `; its rim stays ${out.lean.rimGap.toFixed(0)} mm off the table`}. Right way up they move the centre of gravity at most ${sh.toFixed(1)} mm, well inside the ${rf.toFixed(0)} mm flat radius, so it stands level. From estimated weights: weigh the real parts.`); }
       out.mass.flat = rf; out.mass.height = h; out.mass.fTip = fTip; out.mass.ballast = ballast;
       const big = parts.slice().sort((a, b) => b.g * Math.abs(b.c[0]) - a.g * Math.abs(a.c[0])).slice(0, 3).map((q) => `${q.name} (${q.g.toFixed(0)} g at x ${q.c[0].toFixed(0)})`).join(', ');
       const bal = out.ballast, balTxt = bal && bal.g > 0.05 ? (bal.reach ? ` That's with ballast: the base printed at 100% infill from its far edge to x ${bal.xc.toFixed(0)} (away from the arm), about ${bal.g.toFixed(0)} g more, which centres the CG. In Bambu Studio add a box modifier over that part of the base (or load domelab-base-ballast-modifier.stl as a modifier) and set its sparse infill to 100%.` : ` Even printing the whole far half of the base solid (${bal.g.toFixed(0)} g more) doesn't centre it.`) : '';
@@ -860,6 +1121,28 @@ export function make(M) {
     return out;
   }
 
+  // weight of the oil ring's parts in g; lift: oil the balls displace
+  function tubeMass(P) { const L = 2 * Math.PI * P.tubeR, vB = P.ballN * Math.PI / 6 * P.ballD ** 3, t = Math.PI / 4 * (P.tubeD ** 2 - P.tubeB ** 2) * L * 1.2e-3, oil = (Math.PI / 4 * P.tubeB ** 2 * L - vB) * 0.97e-3, balls = vB * 7.8e-3; return { tube: t, oil, balls, lift: vB * 0.97e-3, total: t + oil + balls }; }
+  // how far the lamp leans resting on its dome: the tilt with the lowest centre of gravity, the balls gathered at the low side
+  function leanOf(P, tc, J, M, zcg) { const al = Math.min(Math.PI, P.ballN * (P.ballD + 0.05) / (2 * P.tubeR)), rb = P.tubeR * Math.sin(al) / al, t = tubeMass(P), m = t.balls - t.lift; let best = null, E0 = 0, rimDeg = 90;
+    const H = (f) => { let h = -1e9, at = 0; for (const [r, z] of tc) { const v = r * Math.sin(f) + z * Math.cos(f); if (v > h) { h = v; at = r; } } return [h, at]; };
+    for (let d = 0; d <= 40; d += 0.1) { const f = d * D2R, [h, at] = H(f); if (at > P.diskR - 10 && rimDeg === 90) rimDeg = d; const e = M * (h - zcg * Math.cos(f)) - m * rb * Math.sin(f); if (!best || e < best.e - 1e-9) best = { e, d, at }; }
+    const f = best.d * D2R, h = H(f)[0], rim = P.diskR * Math.sin(f) + (J + 0.9) * Math.cos(f); return { deg: best.d, rim: best.at > P.diskR - 10, rimGap: h - rim, rimDeg, rb, al, contact: best.at }; }
+  // the latch disc's bore as a spring: axisymmetric plate bending (cubic Hermite rings) from the bore out to the hooks. k in N/mm at the
+  // carrier's upstand, strain per mm. hk2 null: only the outer hooks hold it.
+  function pressSpring(P, LT, hk, hk2) {
+    const E = P.flangeE, nu = 0.35, rLoad = (P.upR[0] + P.upR[1]) / 2, rh = [hk2 && (hk2.hr1 + hk2.hr2) / 2, (hk.hr1 + hk.hr2) / 2].filter(Boolean), b0 = LT.rIn + P.discInBand, kr = [LT.rIn, b0, rLoad, ...rh, LT.rC0, LT.rF0, ...(hk2 ? [hk2.hr0 - 1, hk2.hr2] : [])], r = [...kr]; for (let q = LT.rIn + 0.5; q < LT.rF0; q += 0.5) if (!kr.some((v) => Math.abs(v - q) < 0.05)) r.push(q); r.sort((a, b) => a - b);
+    const n = r.length, N = 2 * n, K = Array.from({ length: N }, () => new Float64Array(N)), th = (m) => (m < b0 || m > LT.rC0 || (hk2 && m > hk2.hr0 - 1 && m < hk2.hr2) ? P.latchTopH : P.discT), gp = [[0.0694, 0.1739], [0.33, 0.3261], [0.67, 0.3261], [0.9306, 0.1739]];
+    const Bm = (x, L, R) => [[-6 / L + 12 * x / L, -4 + 6 * x, 6 / L - 12 * x / L, -2 + 6 * x].map((v) => v / L), [(-6 * x + 6 * x * x) / L, 1 - 4 * x + 3 * x * x, (6 * x - 6 * x * x) / L, -2 * x + 3 * x * x].map((v) => v / R)];
+    for (let e = 0; e < n - 1; e++) { const a = r[e], L = r[e + 1] - a; if (L < 1e-6) continue; const m = a + L / 2, t = th(m), D = E * t ** 3 / 12 / (1 - nu * nu), Dr = D + (t === P.discT && m > (hk2 ? hk2.hr2 : b0) ? E * P.discRibs * P.discRibW * ((P.latchTopH - t) ** 3 / 12 + (P.latchTopH - t) * 0.64) / (2 * Math.PI * m) : 0);
+      for (const [x, w] of gp) { const R = a + x * L, [p, q] = Bm(x, L, R); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * e + i][2 * e + j] += 2 * Math.PI * R * w * L * (Dr * p[i] * p[j] + D * q[i] * q[j] + nu * D * (p[i] * q[j] + q[i] * p[j])); } }
+    const ix = (v) => 2 * r.findIndex((q) => Math.abs(q - v) < 1e-9); rh.forEach((v) => { K[ix(v)][ix(v)] += 1e9; });
+    const F = new Float64Array(N); F[ix(rLoad)] = 1;
+    for (let i = 0; i < N; i++) { for (let j = i + 1; j < Math.min(N, i + 4); j++) { const f = K[j][i] / K[i][i]; if (!f) continue; for (let c = i; c < Math.min(N, i + 4); c++) K[j][c] -= f * K[i][c]; F[j] -= f * F[i]; } }
+    const u = new Float64Array(N); for (let i = N - 1; i >= 0; i--) { let v = F[i]; for (let c = i + 1; c < Math.min(N, i + 4); c++) v -= K[i][c] * u[c]; u[i] = v / K[i][i]; }
+    let s = 0; for (let e = 0; e < n - 1; e++) { const a = r[e], L = r[e + 1] - a; if (L < 1e-6) continue; const t = th(a + L / 2); for (const x of [0, 1]) { const [p, q] = Bm(x, L, a + x * L); let c1 = 0, c2 = 0; for (let i = 0; i < 4; i++) { c1 += p[i] * u[2 * e + i]; c2 += q[i] * u[2 * e + i]; } s = Math.max(s, Math.abs(c1) * t / 2, Math.abs(c2) * t / 2); } }
+    const kk = 1 / u[ix(rLoad)]; return { k: kk, strain: s * kk };
+  }
   function clean(m) { if (!m) return m; const p = m.decompose().filter(q => { const v = q.volume(); if (v < 0.5) { q.delete(); return false; } return true; }); if (p.length === 1) return k(p[0]); const u = k(MF.union(p)); p.forEach(q => q.delete()); return u; }
   function section(m, y = 0) {
     if (!m) return [];
