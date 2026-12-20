@@ -1,24 +1,24 @@
 // Lamp shell geometry for the lamp board (100 mm circle + arm). Units mm.
 // Frame: x along the arm, y to its left seen from the LED side, z up, z = 0 is the board's top (LED) face.
 // The v8 spec ("Lamp v8 shell spec for DOMELAB", 10 Dec 2026) uses the KiCad frame: its y is our −y and its z is ours + 1.6.
-// every part on the back of board v23 (17 Dec 2026) except the ESP32: { circuit: [[x0, x1, y0, y1, height], ...] }, in this file's frame
-export const BACK_V23 = {
-  '3.3 V regulator': [[45.68,46.48,5.05,6.65,0.8],[45.72,47.72,1.85,3.85,0.75],[48.37,48.87,1.94,2.94,0.5]],
+// every part on the back of board v33 (20 Dec 2026) except the ESP32 and the hand-soldered cell holder: { circuit: [[x0, x1, y0, y1, height], ...] }, in this file's frame
+export const BACK_V33 = {
+  '3.3 V regulator': [[38.4,39.2,21.0,22.6,0.8],[40.75,41.25,21.1,22.1,0.5],[41.9,43.9,20.9,22.9,0.75]],
   '5 V boost': [[39.84,40.64,-11.99,-10.38,0.8],[39.84,40.64,-8.92,-7.32,0.8],[40.09,41.14,-6.29,-5.76,0.35],[40.09,41.14,-5.2,-4.65,0.35],[41.74,43.74,-13.57,-11.07,1.2],[41.94,43.54,-9.93,-9.12,0.8],[41.94,43.54,-8.07,-6.88,0.6],[43.19,44.19,-5.88,-5.38,0.5],[44.54,45.34,-14.18,-12.57,0.8]],
-  'Battery fuse and guard': [[44.43,46.03,-2.5,0.7,1.0],[46.8,49.7,-4.28,-2.98,1.1],[48.89,49.44,-1.14,-0.09,0.35]],
-  'Battery protection': [[39.97,41.53,9.04,10.6,0.75],[40.23,41.27,6.78,7.32,0.35],[40.23,41.27,11.48,12.02,0.35],[40.25,41.25,7.82,8.32,0.5],[42.5,44.5,5.85,7.85,0.75],[42.5,44.5,8.5,10.5,0.75]],
-  'Battery voltage sense': [[50.81,51.35,-4.27,-3.22,0.35],[50.81,51.35,-2.19,-1.14,0.35],[50.85,51.35,-0.13,0.87,0.5]],
-  'Charger': [[47.37,48.47,-8.86,-7.26,0.5],[47.72,48.72,-10.21,-9.71,0.5],[47.72,48.72,-6.41,-5.91,0.5],[49.72,50.52,-8.46,-6.86,0.8]],
-  'Input switch': [[26.0,27.05,-17.39,-16.86,0.35],[26.0,27.05,-16.45,-15.91,0.35],[26.0,27.05,-15.49,-14.96,0.35],[26.0,27.05,-14.54,-14.01,0.35],[26.0,27.05,-13.59,-13.05,0.35],[26.0,27.05,-12.64,-12.11,0.35],[27.83,28.83,-11.65,-11.15,0.5],[27.98,28.48,-17.68,-16.68,0.5],[28.38,30.88,-15.53,-13.53,0.9],[29.95,31.55,-17.23,-16.44,0.8],[30.51,31.05,-12.53,-11.48,0.35],[31.66,32.2,-13.16,-12.11,0.35],[31.67,32.17,-15.15,-14.15,0.5]],
-  'LED data level shifter': [[22.12,24.12,-13.93,-12.68,1.0],[24.75,25.25,-13.39,-12.39,0.5]],
-  'LED power switch': [[33.11,33.91,-13.58,-11.98,0.8],[33.37,34.17,-18.35,-16.75,0.8],[33.45,35.05,-15.57,-14.77,0.8],[34.79,35.79,-14.1,-13.6,0.5],[34.99,36.04,-13.12,-12.58,0.35],[35.01,35.81,-18.35,-16.75,0.8],[35.9,36.95,-11.9,-11.37,0.35],[36.64,37.44,-17.93,-16.33,0.8],[37.19,38.39,-15.25,-13.15,0.6],[37.69,38.23,-12.4,-11.35,0.35],[39.79,40.79,-14.2,-13.7,0.5]],
-  'Motion sensor': [[41.27,42.32,12.83,13.37,0.35],[43.33,44.38,12.83,13.37,0.35],[45.35,47.85,9.25,12.25,0.86],[45.4,46.4,12.85,13.35,0.5],[45.7,46.7,8.05,8.55,0.5]],
-  'Processor': [[50.1,51.15,3.96,4.5,0.35],[50.14,51.14,2.85,3.35,0.5],[67.68,68.22,-8.72,-7.67,0.35],[67.7,68.2,1.6,2.6,0.5]],
-  'Temperature sensors': [[31.6,33.2,11.24,12.06,0.8],[34.8,36.4,11.24,12.06,0.8],[37.83,38.37,10.92,11.97,0.35]],
-  'Wireless receiver': [[19.78,20.83,-30.73,-30.2,0.35],[20.97,22.57,-27.51,-26.71,0.8],[21.18,23.18,-23.94,-22.69,1.25],[21.18,23.18,-21.84,-20.59,1.25],[21.78,22.83,-30.73,-30.2,0.35],[21.88,22.88,-29.07,-28.57,0.5],[21.88,22.88,-25.66,-25.16,0.5],[23.64,24.18,-29.8,-28.75,0.35],[24.32,24.82,-23.46,-22.46,0.5],[25.02,28.52,-29.27,-24.77,0.9],[25.05,26.1,-30.65,-30.11,0.35],[25.97,27.57,-21.31,-20.52,0.8],[26.27,27.27,-22.66,-22.16,0.5],[27.0,28.0,-18.95,-18.45,0.5],[27.55,28.6,-30.61,-30.07,0.35],[28.97,30.57,-23.32,-20.11,1.15],[29.53,30.58,-29.46,-28.92,0.35],[30.25,31.85,-18.9,-18.1,0.8],[30.48,31.48,-28.36,-27.86,0.5],[30.48,31.48,-24.96,-24.46,0.5],[30.88,32.48,-26.81,-26.02,0.8],[31.28,32.88,-23.32,-20.11,1.15],[33.58,35.17,-23.32,-20.11,1.15]],
+  'Battery fuse and guard': [[44.43,46.03,-2.5,0.7,1.0],[46.8,49.7,-4.28,-2.98,1.1],[48.89,49.44,-1.14,-0.09,0.35],[49.75,51.75,-4.83,-3.58,1.0],[50.2,51.24,-6.27,-5.73,0.35]],
+  'Battery protection': [[31.97,33.53,16.04,17.61,0.75],[32.23,33.27,13.78,14.32,0.35],[32.23,33.27,18.48,19.02,0.35],[32.25,33.25,14.82,15.32,0.5],[34.5,36.5,12.85,14.85,0.75],[34.5,36.5,15.5,17.5,0.75]],
+  'Battery voltage sense': [[44.48,45.52,11.03,11.57,0.35],[44.48,45.52,12.03,12.57,0.35],[46.55,47.05,11.3,12.3,0.5]],
+  'Charger': [[37.18,37.72,21.28,22.32,0.35],[37.77,38.82,16.58,17.12,0.35],[37.8,38.8,13.45,13.95,0.5],[37.8,38.8,14.5,15.0,0.5],[37.8,38.8,15.55,16.05,0.5],[39.93,40.47,17.62,18.67,0.35],[40.35,42.85,14.1,17.1,0.75],[40.73,42.73,11.99,13.24,1.25],[41.29,41.79,17.7,18.7,0.5],[42.4,43.2,18.0,19.6,0.8],[44.1,44.9,18.05,19.65,0.8],[44.4,46.4,14.05,16.55,1.2]],
+  'Input switch': [[33.0,34.05,-17.39,-16.86,0.35],[33.0,34.05,-16.45,-15.91,0.35],[33.0,34.05,-15.49,-14.96,0.35],[33.0,34.05,-14.54,-14.01,0.35],[33.0,34.05,-13.59,-13.05,0.35],[33.0,34.05,-12.64,-12.11,0.35],[34.83,35.83,-11.65,-11.15,0.5],[34.98,35.48,-17.68,-16.68,0.5],[35.38,37.88,-15.53,-13.53,0.9],[36.95,38.55,-17.23,-16.44,0.8],[37.51,38.05,-12.53,-11.48,0.35],[38.66,39.2,-13.16,-12.11,0.35],[38.67,39.17,-15.15,-14.15,0.5]],
+  'LED data level shifter': [[42.38,43.62,8.42,10.42,1.0],[45.35,45.85,8.92,9.92,0.5]],
+  'LED power switch': [[41.14,42.74,4.82,5.62,0.8],[41.14,42.74,6.62,7.42,0.8],[44.45,46.04,4.82,5.62,0.8],[44.45,46.05,6.62,7.42,0.8],[44.62,45.16,-11.2,-10.14,0.35],[45.19,47.29,-8.99,-7.79,0.6],[45.64,46.14,-11.39,-10.39,0.5],[45.74,46.24,-6.39,-5.39,0.5],[48.35,49.4,-7.86,-7.31,0.35],[48.37,49.42,-6.55,-6.01,0.35],[48.62,50.22,-9.57,-8.77,0.8]],
+  'Motion sensor': [[44.91,45.91,1.7,2.2,0.5],[44.91,45.91,3.69,4.19,0.5],[46.75,49.25,1.15,4.15,0.86],[49.88,50.42,0.42,1.48,0.35],[50.88,51.42,0.42,1.48,0.35]],
+  'Processor': [[50.1,51.15,3.96,4.5,0.35],[50.14,51.14,2.85,3.35,0.5],[67.68,68.22,-8.72,-7.67,0.35],[67.7,68.2,1.6,2.6,0.5],[68.7,69.2,1.6,2.6,0.5]],
+  'Temperature sensors': [[19.2,20.8,-11.86,-11.04,0.8],[29.45,31.05,15.99,16.81,0.8],[30.08,31.12,14.08,14.62,0.35]],
+  'Wireless receiver': [[14.78,15.83,-23.73,-23.2,0.35],[15.97,17.57,-20.51,-19.71,0.8],[16.18,18.18,-16.94,-15.69,1.25],[16.18,18.18,-14.84,-13.59,1.25],[16.78,17.83,-23.73,-23.2,0.35],[16.88,17.88,-22.07,-21.57,0.5],[16.88,17.88,-18.66,-18.16,0.5],[18.64,19.18,-22.8,-21.75,0.35],[19.32,19.82,-16.46,-15.46,0.5],[20.02,23.52,-22.27,-17.77,0.9],[20.05,21.1,-23.65,-23.11,0.35],[20.97,22.57,-14.31,-13.51,0.8],[21.27,22.27,-15.66,-15.16,0.5],[22.0,23.0,-11.95,-11.45,0.5],[22.55,23.6,-23.61,-23.07,0.35],[23.97,25.57,-16.32,-13.12,1.15],[24.53,25.58,-22.46,-21.92,0.35],[25.25,26.85,-11.9,-11.1,0.8],[25.48,26.48,-21.36,-20.86,0.5],[25.48,26.48,-17.96,-17.46,0.5],[25.88,27.48,-19.81,-19.02,0.8],[26.27,27.88,-16.32,-13.12,1.15],[28.57,30.18,-16.32,-13.12,1.15]],
 };
 export const DEFAULTS = {
-  // board: v23 (17 Dec 2026), measured from the board's own part list (its y is our -y). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
+  // board: v33 (20 Dec 2026, final shape), measured from the board's own part list (its y is our -y). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
   // No USB-C, no FPC and no screws: it charges through a coil in the base's floor, and is flashed from a separate board pressed onto the arm.
   R: 50, armW: 22, armLen: 90, pcbT: 1.6, tipRound: 5, // 22 mm arm; its tip follows r 140, with rounded corners
   notch: { x0: 51.1, x1: 67.8, d: 5.75, r: 1.6 }, // antenna notch cut into the arm's +y edge (KiCad -y)
@@ -28,10 +28,10 @@ export const DEFAULTS = {
   holL: 88, holW: 22, holH: 21, holX: 0, holY: 0, holRot: 0, // 18650 holder + cell envelope until the real one is measured
   modX: 59.45, modY: -0.1, modRot: 90, modL: 20.5, modW: 15.4, modH: 2.4, antL: 4.55, // ESP32-S3-MINI-1, antenna end toward +y over the notch
   // parts on the back: [name, x0, x1, y0, y1, height below the back face]
-  back: Object.entries(BACK_V23).flatMap(([n, L]) => L.map((q) => [n, ...q])),
+  back: Object.entries(BACK_V33).flatMap(([n, L]) => L.map((q) => [n, ...q])),
   pockets: [['Line-up holes and small parts', 67.0, 72.5, -10.0, 10.0, 2.0]], // under the arm just past the ESP32: room for the flashing board's threads (1.4 mm), C9 and R13. Everything else is inside the cell's hollow
-  solder: [[42.844, -19.954], [40.448, -23.644], [38.052, -27.334], [35.655, -31.024]], solderA: [-46.5, -19.5], // coil (first two) and coil-sensor pads on the back, and the arc the ring's ledge is cut back over
-  ledgeGap: 19, // the ring has no ledge from the arm round to this angle on the +y side: the motion sensor's corner reaches r 49.4 there
+  solder: [[33.9, -20.6], [38.3, -20.6], [16.2, -27.5], [20.6, -27.5]], solderA: null, // coil (WP1, WP2) and coil-sensor (WP3, WP4) pads on the back; since v29 they sit well inside the ledge, so it isn't cut back for them
+  ledgeGap: 30, // the ring has no ledge from the arm round to this angle on the +y side: v33's charger and 3.3 V regulator (antenna side) reach r 49.5 there, out to 28.7°
   // USB-C sub-board under the arm tip, on a folded FPC from J1
   // Board v9 (14 Dec 2026): the sub-board is 21.6 wide, with a hole each side of the socket under an SMT standoff (Wuerth 9774045151R,
   // M2.5 thread, 4.5 long) on the arm's back at (83, +-8). No screw shows outside: an M2 screw goes DOWN through each standoff (its M2.5
@@ -81,11 +81,13 @@ export const DEFAULTS = {
   // the disc's hooks twist under lips cut into the base's joint face (the base prints joint-face down, so it can carry undercut
   // slots but nothing that stands up), and a spring tab in the disc clicks a nub into a pocket in the base so it can't turn back.
   // The disc goes on after the ring and board (it covers the arm). Its top face is flat (it prints top-face down); the top is an open shell.
-  latch: 'disc', latchR: 106, discBand: 7.5, discInBand: 3.2, discRibs: 12, discRibW: 1.2,
+  // latchR 98 (20 Dec 2026): round 8's skirt bends into the flat rim from r 89.3 (R35), so at r 106 its outside is only 2.4 mm up; at r 98 the top is 4.1 mm thick over the latch
+  latch: 'disc', latchR: 98, discBand: 7.5, discInBand: 3.2, discRibs: 12, discRibW: 1.2,
   // the lugs sit on a spring flange: the disc's skin alone from the rim band out to the lugs (flangeL), slit at each lug's ends, so
   // print variation in the stack is taken up by the flange bending instead of the latch coming out loose or jammed
   flangeL: 13, flangeSlit: 0.8, flangeE: 3000, lugRoot: 1.4, lugCham: 0.5, zTol: 0.1, rTol: 0.1, // zTol, rTol: print variation allowed for, in height and in radius at the latch
-  hookR: 88.0, hookW: 1.6, hookBite: 0.9, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
+  hookR: 80.5, // in the disc's solid band (it moved in with the latch), clear of the spring flange
+   hookW: 1.6, hookBite: 0.9, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
   tabA: 180, tabR: [75, 80], tabLen: 13.5, tabNubW: 2.4, tabNub: 1.0, tabCl: 0.25, tabSlot: 1.0,
   latchBite: 1.8, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3, latchStop: 0.25, // latchStop: degrees past home where the stop sits (was 1: the top could turn on after its click)
   // modelled supports for the top (latch disc): a skin of support material on the underside wherever it's flatter than supA,
@@ -93,8 +95,9 @@ export const DEFAULTS = {
   // per-layer heights for the top (round 3): every layer's height from the outer surface's slope there, so the step it leaves
   // (h·cos slope, normal to the surface) stays under vlhCusp; never below vlhMin or above vlhMax, changing at most vlhStep a layer
   vlhMin: 0.08, vlhMax: 0.16, vlhCusp: 0.08, vlhStep: 0.01, vlhFirst: 0.2, // for ABS-GF on the 0.4 mm nozzle
-  // the top's outside as printed now: flat rim, one ramp, then small chamfers and fillets in turn ('bands', A2, 15 Dec 2026); 'smooth' is the older curve
-  rimFlat: true, rimFlatFrom: 108, rimFlatR: 1,
+  // the top's outside as printed now: flat rim, one ramp, then small chamfers and fillets in turn ('bands', A2, 15 Dec 2026); 'smooth' is the older curve.
+  // Round 8 (19 Dec 2026, approved): the ramp leaves the dome at r 89.3 at its own 25° and bends into the flat rim on R35, flat from about r 112.
+  rimFlat: true, rimFlatFrom: 89.3, rimFlatR: 35,
   domeFinish: 'bands', bandN: 36, fillShare: 0.8, bandTurn: 0.5, tipR: 3.5, domeFair: 3, tipFrom: 22, tipPow: 0.8,
   modSup: true, supA: 35, supSkin: 0.6, supXY: 0.6, supSlits: 6,
   // lug ends (13 Dec 2026, after the first disc print): smooth ramps, not 4 steps. The leading end (the one that meets the lip as
@@ -677,7 +680,7 @@ export function make(M) {
         // the arm's gap: straight sides, open above; under the arm the flange carries on as a thin bridge, so the carrier stays one whole ring
         cuts.push(box(KR.rF1 + 4 - (R - 8), 2 * KR.yGap, 20, (R - 8 + KR.rF1 + 4) / 2, 0, KR.zBr), sector(-armHalf, armHalf, rL - 1, ri, zL0 - 5, zL1 + 0.01));
         // the ledge is left out beside the motion sensor, and cut back behind the coil's solder pads
-        cuts.push(sector(0, P.ledgeGap * D2R, rL - 1, ri, zL0 - 5, zL1 + 0.01), sector(P.solderA[0] * D2R, P.solderA[1] * D2R, rL - 1, 49.2, zL0 - 5, zL1 + 0.01));
+        cuts.push(sector(0, P.ledgeGap * D2R, rL - 1, ri, zL0 - 5, zL1 + 0.01), ...(P.solderA ? [sector(P.solderA[0] * D2R, P.solderA[1] * D2R, rL - 1, 49.2, zL0 - 5, zL1 + 0.01)] : []));
       } else gaps.forEach(g => cuts.push(sector(g.a - g.h, g.a + g.h, rL - 2, ro + hb + 2, z0 - 1, z1 + 1)));
       if (!trapped && !clamp) {
         // upper bead only on the 3 lugs that lock the top
@@ -844,7 +847,7 @@ export function make(M) {
     else ok.push(`The whole board, arm included, sits inside the rim: the arm tip is ${(Rd - tip).toFixed(1)} mm in from the disk edge, and the lamp reads as round from every side.`);
     if (vh > 0.05) bad.push(`The 18650 holder hits the base (${vh.toFixed(0)} mm³ overlap). Deepen the base, widen the bowl or make it boxier (higher roundness).`); else ok.push(`The 18650 holder with its cell (a ${P.holL} × ${P.holW} × ${P.holH} mm envelope until a real MYOUNG holder is measured) clears the bowl, with ${P.depthExtra} mm under it.`);
     if (vm > 0.05) { const hit = [['ESP32 module', mod0], ...(P.back || []).map((b2, i) => [b2[0], backM[i]])].filter(([, m]) => iv(m, base) > 0.05).map(([n]) => n); bad.push(`Parts on the back of the board hit the base: ${[...new Set(hit)].join(', ') || 'see the section'}.`); }
-    else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v23).`);
+    else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v33).`);
     else ok.push(`Every part on the back has its pocket: the junction cluster, regulator strip, boost cluster, J1, R13 and the rows beside the holder, each 0.5 mm deeper than its tallest part. The ESP32 module sits ${(P.modH + 0.5).toFixed(1)} mm deep${out.bumpM ? `, with the base disk swelling into a smooth ${out.bumpM.toFixed(1)} mm bump under it` : ''}.`);
     { const ga = base.minGap(antClear(0), 2), gt = Math.min(top.minGap(antClear(0), 3), clamp ? ringP.minGap(antClear(0), 3) : 3); out.num.antGap = Math.min(ga, gt);
       if (Math.min(ga, gt) < 0.99) bad.push(`Plastic comes within ${Math.min(ga, gt).toFixed(1)} mm of the ESP32's antenna end (keep 1 mm).`);
@@ -880,7 +883,7 @@ export function make(M) {
       // the coil's leads: from the coil's end up the sloped side of the cell's hollow to each pad
       { const a = P.coil.rot * D2R, e = P.coil.l / 2, zc = zb + P.coil.floor + P.coil.t; n.leads = (P.solder || []).map(([x, y], i) => { const o2 = (i - 1.5) * 3, p0 = [e * Math.cos(a) - o2 * Math.sin(-a) * -1, e * Math.sin(a) - o2 * Math.cos(a)]; return Math.hypot(x - p0[0], y - p0[1], zb0 - zc) + 3; }); const m = Math.max(...n.leads.slice(0, 2)); if (m > 46) X.push(`The coil's leads need about ${m.toFixed(0)} mm and are 48 mm long.`); }
       const N = (v) => v.toFixed(0);
-      ok.push(`Lock 1, diffuser to carrier: the board drops onto the carrier's ledge with its arm in the gap (the ledge is left out beside the motion sensor and cut back behind the coil's solder pads, which reach over it), and the PC diffuser turns ${P.bayTwist}° clockwise above it. Board, cell, coil, carrier and diffuser are now one unit that can be lifted in and out by hand.`);
+      ok.push(`Lock 1, diffuser to carrier: the board drops onto the carrier's ledge with its arm in the gap (the ledge is left out from the arm to ${P.ledgeGap}° on the antenna side, where the charger and regulator reach over it), and the PC diffuser turns ${P.bayTwist}° clockwise above it. Board, cell, coil, carrier and diffuser are now one unit that can be lifted in and out by hand.`);
       ok.push(`Lock 2, latch disc to base: that unit drops into the base (nothing snaps), centred by the cone under the board's edge and kept from turning by the arm. The disc goes over it and turns ${P.hookTwist}° clockwise. Two sets of ${LT.N} hooks go under lips in the base together: at r ${HK.hr0}–${HK.hr2.toFixed(1)} for the top's pull and at r ${HK2.hr0}–${HK2.hr2.toFixed(1)} for the carrier's. The middle hooks' leading ends ramp ${P.hook2Dz} mm over ${P.hook2Lead}°, so the turn itself draws the disc down. A spring tab at ${P.tabA}° clicks into the base at home (it stretches ${(tabStrain * 100).toFixed(1)}%); lift it to undo.`);
       ok.push(`What holds the inside down: the carrier stands ${P.press} mm proud of the joint, so the disc's bore bends up ${d[1].toFixed(1)} mm (${d[0].toFixed(1)}–${d[2].toFixed(1)} with print variation) and presses it onto its seat with about ${N(F[1])} N (${N(F[0])}–${N(F[2])}), stretching at most ${(st * 100).toFixed(2)}%. Against that: the coil foam and tube pads push up about ${N(push)} N (assumed; choose soft foam), and upside down about ${N(hang)} g hangs from it (${w.toFixed(1)} N). That leaves ${N(left[1])} N (${N(left[0])} at worst). With only the outer hooks the same press would give ${N(oldF)} N. Turning torque about ${n.press.torque.toFixed(1)} N·m.`);
       if (tube) ok.push(`Oil ring: a ${P.tubeD} × ${P.tubeB} mm tube at r ${P.tubeR} lies on two soft strips in its own groove, ${n.groove.out.toFixed(1)} mm of base outside it and ${n.groove.in.toFixed(1)} mm between it and the cell. The carrier's ${P.flangeT} mm flange closes the groove all the way round (a ${(KR.zBr - KR.z0).toFixed(1)} mm bridge under the ESP32) and holds the tube down through ${P.padN} soft pads, so it touches no hard plastic. The groove is a gutter, not a seal: the welded tube is what keeps the oil in.`);
