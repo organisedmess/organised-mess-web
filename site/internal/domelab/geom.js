@@ -1,24 +1,24 @@
 // Lamp shell geometry for the lamp board (100 mm circle + arm). Units mm.
 // Frame: x along the arm, y to its left seen from the LED side, z up, z = 0 is the board's top (LED) face.
 // The v8 spec ("Lamp v8 shell spec for DOMELAB", 10 Dec 2026) uses the KiCad frame: its y is our −y and its z is ours + 1.6.
-// every part on the back of board v33 (20 Dec 2026) except the ESP32 and the hand-soldered cell holder: { circuit: [[x0, x1, y0, y1, height], ...] }, in this file's frame
-export const BACK_V33 = {
+// every part on the back of board v34 (20 Dec 2026, frozen) except the ESP32 and the hand-soldered cell holder; Q4, C51 and C47 at their makers' maximum heights: { circuit: [[x0, x1, y0, y1, height], ...] }, in this file's frame
+export const BACK_V34 = {
   '3.3 V regulator': [[38.4,39.2,21.0,22.6,0.8],[40.75,41.25,21.1,22.1,0.5],[41.9,43.9,20.9,22.9,0.75]],
   '5 V boost': [[39.84,40.64,-11.99,-10.38,0.8],[39.84,40.64,-8.92,-7.32,0.8],[40.09,41.14,-6.29,-5.76,0.35],[40.09,41.14,-5.2,-4.65,0.35],[41.74,43.74,-13.57,-11.07,1.2],[41.94,43.54,-9.93,-9.12,0.8],[41.94,43.54,-8.07,-6.88,0.6],[43.19,44.19,-5.88,-5.38,0.5],[44.54,45.34,-14.18,-12.57,0.8]],
-  'Battery fuse and guard': [[44.43,46.03,-2.5,0.7,1.0],[46.8,49.7,-4.28,-2.98,1.1],[48.89,49.44,-1.14,-0.09,0.35],[49.75,51.75,-4.83,-3.58,1.0],[50.2,51.24,-6.27,-5.73,0.35]],
+  'Battery fuse and guard': [[44.43,46.03,-2.5,0.7,1.0],[46.8,49.7,-4.28,-2.98,1.1],[47.85,48.39,-7.53,-6.47,0.35],[48.89,49.44,-1.14,-0.09,0.35],[48.9,50.9,-7.62,-6.38,1.1]],
   'Battery protection': [[31.97,33.53,16.04,17.61,0.75],[32.23,33.27,13.78,14.32,0.35],[32.23,33.27,18.48,19.02,0.35],[32.25,33.25,14.82,15.32,0.5],[34.5,36.5,12.85,14.85,0.75],[34.5,36.5,15.5,17.5,0.75]],
   'Battery voltage sense': [[44.48,45.52,11.03,11.57,0.35],[44.48,45.52,12.03,12.57,0.35],[46.55,47.05,11.3,12.3,0.5]],
-  'Charger': [[37.18,37.72,21.28,22.32,0.35],[37.77,38.82,16.58,17.12,0.35],[37.8,38.8,13.45,13.95,0.5],[37.8,38.8,14.5,15.0,0.5],[37.8,38.8,15.55,16.05,0.5],[39.93,40.47,17.62,18.67,0.35],[40.35,42.85,14.1,17.1,0.75],[40.73,42.73,11.99,13.24,1.25],[41.29,41.79,17.7,18.7,0.5],[42.4,43.2,18.0,19.6,0.8],[44.1,44.9,18.05,19.65,0.8],[44.4,46.4,14.05,16.55,1.2]],
+  'Charger': [[37.18,37.72,21.28,22.32,0.35],[37.77,38.82,16.58,17.12,0.35],[37.8,38.8,13.45,13.95,0.5],[37.8,38.8,14.5,15.0,0.5],[37.8,38.8,15.55,16.05,0.5],[39.93,40.47,17.62,18.67,0.35],[40.35,42.85,14.1,17.1,0.75],[40.73,42.73,11.99,13.24,1.45],[41.29,41.79,17.7,18.7,0.5],[42.4,43.2,18.0,19.6,0.8],[44.1,44.9,18.05,19.65,0.8],[44.4,46.4,14.05,16.55,1.2]],
   'Input switch': [[33.0,34.05,-17.39,-16.86,0.35],[33.0,34.05,-16.45,-15.91,0.35],[33.0,34.05,-15.49,-14.96,0.35],[33.0,34.05,-14.54,-14.01,0.35],[33.0,34.05,-13.59,-13.05,0.35],[33.0,34.05,-12.64,-12.11,0.35],[34.83,35.83,-11.65,-11.15,0.5],[34.98,35.48,-17.68,-16.68,0.5],[35.38,37.88,-15.53,-13.53,0.9],[36.95,38.55,-17.23,-16.44,0.8],[37.51,38.05,-12.53,-11.48,0.35],[38.66,39.2,-13.16,-12.11,0.35],[38.67,39.17,-15.15,-14.15,0.5]],
   'LED data level shifter': [[42.38,43.62,8.42,10.42,1.0],[45.35,45.85,8.92,9.92,0.5]],
-  'LED power switch': [[41.14,42.74,4.82,5.62,0.8],[41.14,42.74,6.62,7.42,0.8],[44.45,46.04,4.82,5.62,0.8],[44.45,46.05,6.62,7.42,0.8],[44.62,45.16,-11.2,-10.14,0.35],[45.19,47.29,-8.99,-7.79,0.6],[45.64,46.14,-11.39,-10.39,0.5],[45.74,46.24,-6.39,-5.39,0.5],[48.35,49.4,-7.86,-7.31,0.35],[48.37,49.42,-6.55,-6.01,0.35],[48.62,50.22,-9.57,-8.77,0.8]],
+  'LED power switch': [[41.14,42.74,4.82,5.62,0.8],[41.14,42.74,6.62,7.42,0.8],[44.45,46.04,4.82,5.62,0.8],[44.45,46.05,6.62,7.42,0.8],[44.62,45.16,-11.2,-10.14,0.35],[45.19,47.29,-8.99,-7.79,0.6],[45.64,46.14,-11.39,-10.39,0.5],[45.74,46.24,-6.39,-5.39,0.5],[46.83,47.37,-11.28,-10.22,0.35],[48.62,50.22,-9.57,-8.77,0.8],[50.23,50.77,-4.98,-3.93,0.35]],
   'Motion sensor': [[44.91,45.91,1.7,2.2,0.5],[44.91,45.91,3.69,4.19,0.5],[46.75,49.25,1.15,4.15,0.86],[49.88,50.42,0.42,1.48,0.35],[50.88,51.42,0.42,1.48,0.35]],
-  'Processor': [[50.1,51.15,3.96,4.5,0.35],[50.14,51.14,2.85,3.35,0.5],[67.68,68.22,-8.72,-7.67,0.35],[67.7,68.2,1.6,2.6,0.5],[68.7,69.2,1.6,2.6,0.5]],
+  'Processor': [[50.1,51.15,3.96,4.5,0.35],[50.14,51.14,2.85,3.35,0.5],[67.68,68.22,-8.72,-7.67,0.35],[67.7,68.2,1.6,2.6,0.5],[68.7,69.2,1.6,2.6,0.7]],
   'Temperature sensors': [[19.2,20.8,-11.86,-11.04,0.8],[29.45,31.05,15.99,16.81,0.8],[30.08,31.12,14.08,14.62,0.35]],
   'Wireless receiver': [[14.78,15.83,-23.73,-23.2,0.35],[15.97,17.57,-20.51,-19.71,0.8],[16.18,18.18,-16.94,-15.69,1.25],[16.18,18.18,-14.84,-13.59,1.25],[16.78,17.83,-23.73,-23.2,0.35],[16.88,17.88,-22.07,-21.57,0.5],[16.88,17.88,-18.66,-18.16,0.5],[18.64,19.18,-22.8,-21.75,0.35],[19.32,19.82,-16.46,-15.46,0.5],[20.02,23.52,-22.27,-17.77,0.9],[20.05,21.1,-23.65,-23.11,0.35],[20.97,22.57,-14.31,-13.51,0.8],[21.27,22.27,-15.66,-15.16,0.5],[22.0,23.0,-11.95,-11.45,0.5],[22.55,23.6,-23.61,-23.07,0.35],[23.97,25.57,-16.32,-13.12,1.15],[24.53,25.58,-22.46,-21.92,0.35],[25.25,26.85,-11.9,-11.1,0.8],[25.48,26.48,-21.36,-20.86,0.5],[25.48,26.48,-17.96,-17.46,0.5],[25.88,27.48,-19.81,-19.02,0.8],[26.27,27.88,-16.32,-13.12,1.15],[28.57,30.18,-16.32,-13.12,1.15]],
 };
 export const DEFAULTS = {
-  // board: v33 (20 Dec 2026, final shape), measured from the board's own part list (its y is our -y). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
+  // board: v34 (20 Dec 2026, frozen), measured from the board's own part list (its y is our -y). A dropped .kicad_pcb replaces the outline, LEDs, holder and module position.
   // No USB-C, no FPC and no screws: it charges through a coil in the base's floor, and is flashed from a separate board pressed onto the arm.
   R: 50, armW: 22, armLen: 90, pcbT: 1.6, tipRound: 5, // 22 mm arm; its tip follows r 140, with rounded corners
   notch: { x0: 51.1, x1: 67.8, d: 5.75, r: 1.6 }, // antenna notch cut into the arm's +y edge (KiCad -y)
@@ -28,9 +28,9 @@ export const DEFAULTS = {
   holL: 88, holW: 22, holH: 21, holX: 0, holY: 0, holRot: 0, // 18650 holder + cell envelope until the real one is measured
   modX: 59.45, modY: -0.1, modRot: 90, modL: 20.5, modW: 15.4, modH: 2.4, antL: 4.55, // ESP32-S3-MINI-1, antenna end toward +y over the notch
   // parts on the back: [name, x0, x1, y0, y1, height below the back face]
-  back: Object.entries(BACK_V33).flatMap(([n, L]) => L.map((q) => [n, ...q])),
+  back: Object.entries(BACK_V34).flatMap(([n, L]) => L.map((q) => [n, ...q])),
   pockets: [['Line-up holes and small parts', 67.0, 72.5, -10.0, 10.0, 2.0]], // under the arm just past the ESP32: room for the flashing board's threads (1.4 mm), C9 and R13. Everything else is inside the cell's hollow
-  solder: [[33.9, -20.6], [38.3, -20.6], [16.2, -27.5], [20.6, -27.5]], solderA: null, // coil (WP1, WP2) and coil-sensor (WP3, WP4) pads on the back; since v29 they sit well inside the ledge, so it isn't cut back for them
+  solder: [[33.9, -20.6], [38.3, -20.6], [16.2, -27.5], [20.6, -27.5]], solderA: [-17, -10], // coil (WP1, WP2) and coil-sensor (WP3, WP4) pads on the back (since v29 well inside the ledge); solderA is the arc where the ledge is cut back to r 49.2: since v34, behind R29 (reaches r 48.7 at -13.5 deg)
   ledgeGap: 30, // the ring has no ledge from the arm round to this angle on the +y side: v33's charger and 3.3 V regulator (antenna side) reach r 49.5 there, out to 28.7°
   // USB-C sub-board under the arm tip, on a folded FPC from J1
   // Board v9 (14 Dec 2026): the sub-board is 21.6 wide, with a hole each side of the socket under an SMT standoff (Wuerth 9774045151R,
@@ -847,7 +847,7 @@ export function make(M) {
     else ok.push(`The whole board, arm included, sits inside the rim: the arm tip is ${(Rd - tip).toFixed(1)} mm in from the disk edge, and the lamp reads as round from every side.`);
     if (vh > 0.05) bad.push(`The 18650 holder hits the base (${vh.toFixed(0)} mm³ overlap). Deepen the base, widen the bowl or make it boxier (higher roundness).`); else ok.push(`The 18650 holder with its cell (a ${P.holL} × ${P.holW} × ${P.holH} mm envelope until a real MYOUNG holder is measured) clears the bowl, with ${P.depthExtra} mm under it.`);
     if (vm > 0.05) { const hit = [['ESP32 module', mod0], ...(P.back || []).map((b2, i) => [b2[0], backM[i]])].filter(([, m]) => iv(m, base) > 0.05).map(([n]) => n); bad.push(`Parts on the back of the board hit the base: ${[...new Set(hit)].join(', ') || 'see the section'}.`); }
-    else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v33).`);
+    else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v34).`);
     else ok.push(`Every part on the back has its pocket: the junction cluster, regulator strip, boost cluster, J1, R13 and the rows beside the holder, each 0.5 mm deeper than its tallest part. The ESP32 module sits ${(P.modH + 0.5).toFixed(1)} mm deep${out.bumpM ? `, with the base disk swelling into a smooth ${out.bumpM.toFixed(1)} mm bump under it` : ''}.`);
     { const ga = base.minGap(antClear(0), 2), gt = Math.min(top.minGap(antClear(0), 3), clamp ? ringP.minGap(antClear(0), 3) : 3); out.num.antGap = Math.min(ga, gt);
       if (Math.min(ga, gt) < 0.99) bad.push(`Plastic comes within ${Math.min(ga, gt).toFixed(1)} mm of the ESP32's antenna end (keep 1 mm).`);
