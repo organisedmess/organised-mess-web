@@ -32,6 +32,18 @@ svg text { font: 300 11px var(--sans); fill: var(--muted); paint-order: stroke; 
 .lockfig .lblbox { fill: var(--paper); stroke: var(--rule-strong); stroke-width: .7; }
 .win[hidden], .pill[hidden], #usbSec[hidden] { display: none; }
 
+/* weight: drag the balls round the oil ring and watch the tilt */
+.wbody { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; padding: 10px 14px 14px; align-items: center; }
+#wDial { width: 100%; aspect-ratio: 1; display: block; touch-action: none; user-select: none; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; }
+#wDial .grab { cursor: grab; } #wDial .grab:active, #wDial.dragging .grab { cursor: grabbing; }
+.wread { display: flex; align-items: baseline; gap: 10px; }
+.wread b { font: 300 46px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.wread span { color: var(--muted); font-size: 13px; }
+#wText { margin: 8px 0 12px; max-width: 58ch; font-size: 14px; line-height: 1.5; min-height: 4.5em; }
+.wside .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); margin: 8px 0; align-items: center; }
+.wside input[type=range] { width: 100%; accent-color: var(--ink); }
+#gl.weighting { cursor: grabbing; }
+
 /* filament pickers */
 .fil { border: 1px solid var(--rule); border-radius: 10px; padding: 7px 9px 9px; margin: 6px 0; background: rgba(255, 255, 255, .35); }
 .fil .fh { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
@@ -52,5 +64,5 @@ svg text { font: 300 11px var(--sans); fill: var(--muted); paint-order: stroke; 
 .seg .pill { height: 26px; font-size: 12px; padding: 0 .8em; }
 .parts .dimtab td:first-child { font-family: var(--serif); }
 
-@media (max-width: 1100px) { .figs, .curvebody, .lockbody { grid-template-columns: 1fr; } #lockText { min-height: 0; } }
+@media (max-width: 1100px) { .figs, .curvebody, .lockbody, .wbody { grid-template-columns: 1fr; } #lockText { min-height: 0; } }
 @media (max-width: 860px) { .viewer { height: 360px; } #curve { height: 240px; } }

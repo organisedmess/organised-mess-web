@@ -223,7 +223,7 @@ function changed() { save(); clearTimeout(pend); pend = setTimeout(build, 200); 
 
 /* ---------------- 3D ---------------- */
 const viewer = $('#viewer'), cv = $('#gl');
-let ren = null, scene, cam, ctr, glow, M3 = {}, G3 = {}, cut = false, expl = 0, explT = 0, lit = true, framed = false, rig, table, balls = null, see = false;
+let ren = null, scene, cam, ctr, glow, M3 = {}, G3 = {}, cut = false, expl = 0, explT = 0, lit = true, framed = false, rig, table, balls = null, see = false, wire = false;
 const clipP = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 try {
   ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.localClippingEnabled = true;
@@ -269,7 +269,7 @@ function applyLook() {
   M3.soft.transparent = see; M3.soft.opacity = see ? 0.18 : 1; M3.soft.depthWrite = !see; M3.soft.needsUpdate = true;
   glow.color.copy(L); glow.intensity = 3 * b;
   M3.led.color.copy(lit && !steps ? L.clone().lerp(new THREE.Color(1, 1, 1), 0.35) : new THREE.Color(0.35, 0.35, 0.33));
-  document.querySelectorAll('[data-view]').forEach(() => {});
+  Object.values(M3).forEach((m) => { if ('wireframe' in m && m.wireframe !== wire) { m.wireframe = wire; m.needsUpdate = true; } });
 }
 function setCut() { Object.values(M3).forEach((m) => { m.clippingPlanes = cut ? [clipP] : []; m.needsUpdate = true; }); }
 function placeParts() {
@@ -284,7 +284,7 @@ function show3() {
   add('top', 'top', G3.top, 3); add('cup', 'cup', G3.cup, 2); add('ring', 'ring', G3.ring); add('disc', 'disc', G3.disc); add('base', 'base', G3.base);
   ['pcb', 'hol', 'mod', 'usb'].forEach((k) => add(k, k, G3.board)); add('clip', 'base', G3.board); add('bezel', 'base', G3.board); add('post', 'mod', G3.top);
   add('coil', 'coil', G3.board); add('foam', 'foam', G3.board); add('tube', 'tube', G3.tube, 5); add('oil', 'oil', G3.tube, 4); add('soft', 'soft', G3.tube);
-  if (R.msh.tube && S.ballN > 0) { balls = new THREE.InstancedMesh(new THREE.SphereGeometry(S.ballD / 2, 28, 18), M3.ball, S.ballN); balls.frustumCulled = false; G3.tube.add(balls); }
+  if (R.msh.tube && S.ballN > 0) { balls = new THREE.InstancedMesh(new THREE.SphereGeometry(S.ballD / 2, 28, 18), M3.ball, Math.max(S.ballN, W_MAX)); balls.count = S.ballN; balls.frustumCulled = false; G3.tube.add(balls); }
   const L = R.leds, im = new THREE.InstancedMesh(new THREE.BoxGeometry(S.ledW, S.ledH, S.ledW), M3.led, Math.max(1, L.length)); im.count = L.length;
   const o = new THREE.Object3D(); L.forEach((l, i) => { o.position.set(l.x, S.ledH / 2, -l.y); o.rotation.set(0, l.a * D2R, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); G3.board.add(im);
   glow.position.set(0, R.cupZ ? R.cupZ.zp : 8, 0); rig.add(glow);
@@ -302,7 +302,8 @@ document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => frame
 $('#bCut').onclick = (e) => { cut = !cut; e.currentTarget.setAttribute('aria-pressed', cut); setCut(); };
 $('#bExp').onclick = (e) => { if (!explT && LK.flipT) $('#bFlip').click(); if (LK.step >= 0) goStep(-1); explT = explT ? 0 : 1; e.currentTarget.setAttribute('aria-pressed', !!explT); };
 $('#bSee').onclick = () => { see = !see; $('#bSee').setAttribute('aria-pressed', see); applyLook(); };
-$('#bFlip').onclick = () => { LK.flipT = LK.flipT ? 0 : 1; $('#bFlip').setAttribute('aria-pressed', !!LK.flipT); if (LK.flipT && explT) $('#bExp').click(); if (!!LK.flipT !== see) $('#bSee').click(); };
+$('#bFlip').onclick = () => { LK.flipT = LK.flipT ? 0 : 1; setTimeout(drawWeight, 0); $('#bFlip').setAttribute('aria-pressed', !!LK.flipT); if (LK.flipT && explT) $('#bExp').click(); if (!!LK.flipT !== see) $('#bSee').click(); };
+$('#bWire').onclick = (e) => { wire = !wire; e.currentTarget.setAttribute('aria-pressed', wire); applyLook(); };
 $('#bLit').onclick = (e) => { lit = !lit; e.currentTarget.setAttribute('aria-pressed', lit); e.currentTarget.textContent = lit ? 'Light on' : 'Light off'; applyLook(); };
 
 /* ---------------- locks: the assembly step by step, and the lamp turned over ---------------- */
@@ -329,6 +330,7 @@ const STEPS = [
 ];
 const copyPose = (p) => { const o = {}; Object.keys(p).forEach((k) => (o[k] = p[k].slice())); return o; };
 function goStep(i, play) {
+  if (i >= 0 && WT.on) { WT.on = false; drawWeight(); }
   LK.step = i; LK.play = !!play; LK.hold = 0; const st = STEPS[i];
   if (explT && i >= 0) { explT = 0; $('#bExp').setAttribute('aria-pressed', false); }
   const fl = st && st.flip ? 1 : 0; if (fl !== LK.flipT) $('#bFlip').click();
@@ -343,16 +345,23 @@ function stepLocks(dt) { // returns true while anything moves
   if (Math.abs(LK.flipT - LK.flip) > 1e-4) { mv = true; const d = calm ? 1 : dt / 1.8; LK.flip = LK.flipT > LK.flip ? Math.min(LK.flipT, LK.flip + d) : Math.max(LK.flipT, LK.flip - d); }
   // the balls: slow, as if in thick oil. Upside down they gather at the low side; right way up they stay where they are, spread out
   const aT = 0, sT = LK.flip > 0.75 ? 1.0 : 1.25, goA = LK.flip > 0.75 ? aT : LK.ball, da = goA - LK.ball, ds = sT - LK.spread; if (Math.abs(da) > 1e-3 || Math.abs(ds) > 1e-3) { mv = true; const r = calm ? 1 : Math.min(1, dt * 1.1); LK.ball += da * r; LK.spread += ds * r; }
+  if (WT.on && stepWeight(dt)) mv = true;
   return mv;
 }
 // the side it leans to, as an angle round the lamp. Turning over swaps sides, so this one ends up facing the viewer
 const LEAN_A = 110 * D2R;
-function placeBalls() { if (!balls) return; const n = S.ballN, r = S.tubeR, step = (S.ballD + 0.05) / r * LK.spread, m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const a = LEAN_A + LK.ball * 2.4 + (i - (n - 1) / 2) * step; m.makeTranslation(r * Math.cos(a), S.tubeZ - (LK.flip > 0.5 ? -1 : 1) * Math.max(0, (S.tubeB - S.ballD) / 2 - 0.02), -r * Math.sin(a)); balls.setMatrixAt(i, m); } balls.instanceMatrix.needsUpdate = true; }
+function placeBalls() { if (!balls) return; if (WT.on) { const A = wAngles(), m = new THREE.Matrix4(), z = S.tubeZ - (LK.flip > 0.5 ? -1 : 1) * Math.max(0, (S.tubeB - S.ballD) / 2 - 0.02); balls.count = A.length; A.forEach((t, i) => { m.makeTranslation(S.tubeR * Math.cos(t), z, -S.tubeR * Math.sin(t)); balls.setMatrixAt(i, m); }); balls.instanceMatrix.needsUpdate = true; return; } balls.count = S.ballN; const n = S.ballN, r = S.tubeR, step = (S.ballD + 0.05) / r * LK.spread, m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const a = LEAN_A + LK.ball * 2.4 + (i - (n - 1) / 2) * step; m.makeTranslation(r * Math.cos(a), S.tubeZ - (LK.flip > 0.5 ? -1 : 1) * Math.max(0, (S.tubeB - S.ballD) / 2 - 0.02), -r * Math.sin(a)); balls.setMatrixAt(i, m); } balls.instanceMatrix.needsUpdate = true; }
 function placeRig() {
   if (!R || !rig) return; const lean = R.lean ? R.lean.deg : 0, settle = Math.min(1, Math.max(0, 1 - Math.abs(LK.ball))), th = (ease(LK.flip) * 180 - (LK.flip > 0.75 ? -lean * ease((LK.flip - 0.75) * 4) * settle : 0)) * D2R;
   // turn about the level axis across the lean side; rest the lowest point of the outline on the table
   const ax = new THREE.Vector3(-Math.sin(LEAN_A), 0, -Math.cos(LEAN_A)); rig.quaternion.setFromAxisAngle(ax, -th);
-  const c = Math.cos(th), s = Math.sin(th); let lo = 1e9; [R.topCurve, R.baseCurve].forEach((C) => C && C.forEach(([r, z]) => { lo = Math.min(lo, z * c - r * Math.abs(s)); }));
+  // the weight panel: turn over about the same axis always (so the lamp doesn't spin as the balls move), then tip toward the balls'
+  // side by the panel's tilt, about the level axis across it. Its lowest point is found the same way: only the total angle matters.
+  let thT = th;
+  if (WT.on) { const tilt = LK.flip > 0.75 ? WT.tilt * ease((LK.flip - 0.75) * 4) : 0, qf = new THREE.Quaternion().setFromAxisAngle(ax, -ease(LK.flip) * Math.PI), wv = new THREE.Vector3(Math.cos(WT.dir), 0, -Math.sin(WT.dir)).applyQuaternion(qf); wv.y = 0;
+    if (wv.lengthSq() > 1e-9) { const k = new THREE.Vector3(0, 1, 0).cross(wv.normalize()).normalize(); rig.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(k, tilt * D2R).multiply(qf)); } else rig.quaternion.copy(qf);
+    thT = (ease(LK.flip) * 180 + tilt) * D2R; }
+  const c = Math.cos(thT), s = Math.sin(thT); let lo = 1e9; [R.topCurve, R.baseCurve].forEach((C) => C && C.forEach(([r, z]) => { lo = Math.min(lo, z * c - r * Math.abs(s)); }));
   const y0 = -R.depth; rig.position.y = LK.flip > 1e-4 ? y0 - lo : 0; table.position.y = y0 - 0.2; table.visible = LK.flip > 1e-4;
 }
 const LN = { disc: 'Latch disc', ring: 'Carrier', base: 'Base', tube: 'Oil ring', top: 'Top', cup: 'Diffuser', pcb: 'Board' };
@@ -362,9 +371,9 @@ function closeUp() {
   const views = {
     tube: [[42, 78, -25, 5], ['base', 'tube', 'oil', 'soft'], [['Soft strips', S.tubeR - 4.6, S.tubeZ - 4.6, 47, -22], ['Oil and steel balls', S.tubeR + 1, S.tubeZ + 1.5, 66, 2.5], [`${n1(R.num.groove ? R.num.groove.out : 0, 1)} mm wall`, S.tubeR + 5.4, S.tubeZ - 5.2, 73, -20]]],
     bay: [[42, 60, -7.5, 12.5], ['base', 'pcb', 'ring', 'cup'], [['Diffuser lug under the carrier\'s spring roof', 50.6, 1.6, 51.5, 11.2], ['Board edge, clamped', 49.2, -0.8, 45, -5.6], ['Carrier', 51.5, -1.5, 56.8, -2.2]]],
-    lock: [[42, 96, -22, 8], ['base', 'tube', 'oil', 'soft', 'pcb', 'ring', 'cup', 'disc'], [['Disc presses on the carrier', u, J + 1, 60, 6.3], ['Middle hook', h2, J - 2, 78, -7.5], ['Outer hook', S.hookR + 2.2, J - 1.4, 89, 6.3], ['Carrier\'s seat', 49.2, -4.4, 45.5, -9.5], ['Soft pad', S.tubeR, K ? K.z0 - 0.4 : -6, 66.5, -12.5]]],
-    top: [[82, 116, -6, 12], ['base', 'disc', 'top'], [['Spring edge', S.latchR - 8, J + 1.6, 94, 8.6], ['Lug under the top\'s lip', S.latchR + 1.2, J + 0.9, 105, 10.6], ['Outer hook', S.hookR + 2.2, J - 1.4, 89, -4.9]]],
-    load: [[42, 116, -24, 14], ['base', 'tube', 'oil', 'soft', 'pcb', 'ring', 'cup', 'disc', 'top'], [['Press on the carrier', u, J + 1, 58, 11], ['Middle hooks take the load', h2, J - 2, 82, -15], ['Lugs hold the top', S.latchR + 1, J + 1, 105, -9]]] };
+    lock: [[42, 96, -22, 8], ['base', 'tube', 'oil', 'soft', 'pcb', 'ring', 'cup', 'disc'], [['Disc presses on the carrier', u, J + 1, 60, 6.3], ['Middle hook', h2, J - 2, 78, -7.5], ['Outer hook', S.hookR + 2.2, J - 1.4, S.hookR + 7, 6.3], ['Carrier\'s seat', 49.2, -4.4, 45.5, -9.5], ['Soft pad', S.tubeR, K ? K.z0 - 0.4 : -6, 66.5, -12.5]]],
+    top: [[S.hookR - 5, S.latchR + 12, -6, 12], ['base', 'disc', 'top'], [['Spring edge', S.latchR - 8, J + 1.6, S.latchR - 6, 8.6], ['Lug under the top\'s lip', S.latchR + 1.2, J + 0.9, S.latchR + 6, 10.6], ['Outer hook', S.hookR + 2.2, J - 1.4, S.hookR + 7, -4.9]]],
+    load: [[42, 116, -24, 14], ['base', 'tube', 'oil', 'soft', 'pcb', 'ring', 'cup', 'disc', 'top'], [['Press on the carrier', u, J + 1, 58, 11], ['Middle hooks take the load', h2, J - 2, 82, -15], ['Lugs hold the top', S.latchR + 1, J + 1, S.latchR + 6, -9]]] };
   return views[k] || views.lock;
 }
 function drawLocks() {
@@ -383,6 +392,84 @@ function drawLocks() {
 $('#lockSteps').onclick = (e) => { const b = e.target.closest('button'); if (b) goStep(+b.dataset.step); };
 $('#lockPlay').onclick = () => { if (LK.play) { LK.play = false; drawLocks(); } else goStep(0, true); };
 $('#lockAll').onclick = () => goStep(-1);
+
+/* ---------------- weight: drag the steel balls round the oil ring and see the tilt ---------------- */
+// WT.a: where the balls are gathered (angle round the lamp, x along the arm, anticlockwise from above); sp: 0 gathered to 1 spread
+// evenly; n: how many. Upside down the lamp rests on its dome where its energy is lowest (same rule as the model's own lean),
+// tipping toward the side the weight is on. Right way up it stands on its flat, and the weight only moves the centre of gravity.
+const W_MAX = 40, WT = { on: false, a: LEAN_A, sp: 0, n: null, tilt: 0, dir: LEAN_A, res: null, base: null, grab: 0, drag: false, drag3: null };
+const ballG = (d) => Math.PI / 6 * d ** 3 * 7.8e-3, ballLift = (d) => Math.PI / 6 * d ** 3 * 0.97e-3; // steel 7.8, silicone oil 0.97 g/cm3
+const wN = () => (WT.n == null ? S.ballN : WT.n);
+function wAngles() { const n = wN(), g = (S.ballD + 0.05) / S.tubeR, st = g + (2 * Math.PI / Math.max(1, n) - g) * WT.sp; return [...Array(n)].map((_, i) => WT.a + (i - (n - 1) / 2) * st); }
+// angles: the balls round the ring. Mass and height of the rest from the model; balls above or below its own count add or remove steel.
+function wLean(angles) {
+  if (!R || !R.topCurve || !R.mass) return null;
+  const n0 = S.ballN, n = angles.length, mg = ballG(S.ballD), mn = mg - ballLift(S.ballD), M0 = R.mass.total, cg = R.mass.cg, M = M0 + (n - n0) * mg, zcg = (M0 * cg[2] + (n - n0) * mg * S.tubeZ) / M;
+  let vx = M0 * cg[0], vy = M0 * cg[1]; angles.forEach((t) => { vx += mn * S.tubeR * Math.cos(t); vy += mn * S.tubeR * Math.sin(t); });
+  const mom = Math.hypot(vx, vy), tc = R.topCurve, H = (f) => { let h = -1e9, at = 0; for (const [r, z] of tc) { const v = r * Math.sin(f) + z * Math.cos(f); if (v > h) { h = v; at = r; } } return [h, at]; };
+  let best = null; for (let d = 0; d <= 60; d += 0.1) { const f = d * D2R, [h, at] = H(f), e = M * (h - zcg * Math.cos(f)) - mom * Math.sin(f); if (!best || e < best.e - 1e-9) best = { e, d, at }; }
+  const f = best.d * D2R, rimH = S.diskR * Math.sin(f) + (R.J + 0.9) * Math.cos(f);
+  return { deg: best.d, dir: Math.atan2(vy, vx), rim: best.at > S.diskR - 10, rimGap: H(f)[0] - rimH, contact: best.at, shift: mom / M, M, balls: n * mg };
+}
+function wUpdate() { WT.res = wLean(wAngles()); if (!WT.base) WT.base = wLean([]); drawWeight(); placeParts(); }
+const wrapA = (v) => Math.atan2(Math.sin(v), Math.cos(v));
+function stepWeight(dt) {
+  const r = WT.res; if (!r) return false; const tT = LK.flipT ? r.deg : 0, k = calm ? 1 : Math.min(1, dt * 4), dA = wrapA(r.dir - WT.dir);
+  if (Math.abs(tT - WT.tilt) < 0.01 && Math.abs(dA) < 1e-3) return false; WT.tilt += (tT - WT.tilt) * k; WT.dir += dA * k; return true;
+}
+function wTake() { // the weight panel takes over the balls from the lock steps
+  if (WT.on) return; WT.on = true; WT.dir = WT.a; WT.tilt = 0;
+  if (LK.step >= 0) { LK.step = -1; LK.keys = []; LK.pose = {}; LK.play = false; drawLocks(); }
+}
+function drawWeight() {
+  const win = $('#wWin'), ok = !!(R && R.msh && R.msh.tube && R.topCurve); $('#bWeight').hidden = !ok; if (!ok) { win.hidden = true; return; }
+  $('#bWeight').setAttribute('aria-pressed', !win.hidden); $('#wFlip').setAttribute('aria-pressed', !!LK.flipT);
+  const n = wN(); $('#wN').value = n; $('#wNV').textContent = `${n} × ${ballG(S.ballD).toFixed(1)} g`; $('#wSpread').value = Math.round(WT.sp * 100); $('#wSpreadV').textContent = WT.sp < 0.01 ? 'gathered' : `${Math.round(WT.sp * 100)}%`;
+  if (!WT.res) WT.res = wLean(wAngles()); if (!WT.base) WT.base = wLean([]); const r = WT.res, b = WT.base; if (!r) return;
+  const up = !!LK.flipT, flat = R.mass.flat || 25;
+  $('#wDeg').textContent = up ? `${r.deg.toFixed(1)}°` : `${r.shift.toFixed(1)} mm`;
+  $('#wSub').textContent = up ? 'lean, resting on its dome' : 'the centre of gravity moves';
+  $('#wText').textContent = !WT.on ? 'Drag the balls on the ring to take over from the lock steps.' : up
+    ? (n === 0 || r.shift < 0.3 ? `With no weight to one side it still won't balance on its crown: it rolls off to about ${b.deg.toFixed(0)}° whichever way it's nudged.` : r.rim ? 'It tips over onto its rim: the balls pull harder than the dome can hold.' : `It leans ${r.deg.toFixed(1)}° toward the balls, resting on the dome ${r.contact.toFixed(0)} mm from the crown, its rim ${r.rimGap.toFixed(0)} mm off the table. The dome alone would roll it to about ${b.deg.toFixed(0)}°; the balls add the rest and choose the side.`)
+    : (r.shift < flat ? `Right way up it stands level: the balls move the centre of gravity ${r.shift.toFixed(1)} mm, well inside its ${flat.toFixed(0)} mm flat. Turn it over to see them tip it.` : `The centre of gravity moves ${r.shift.toFixed(1)} mm, past the ${flat.toFixed(0)} mm flat: it would tip right way up.`);
+  if (win.hidden) return;
+  const s = $('#wDial'), W = s.clientWidth || 300, c = W / 2, rO = S.diskR, sc = (W / 2 - 10) / rO, X = (x) => c + x * sc, Y = (y) => c - y * sc, A = wAngles(), rb = S.ballD / 2 * sc;
+  const armHalf = (S.armW || 22) / 2, tip = S.R + S.armLen;
+  let h = `<circle cx="${c}" cy="${c}" r="${rO * sc}" fill="var(--paper)" stroke="var(--rule-strong)"/><circle cx="${c}" cy="${c}" r="${S.domeR * sc}" fill="none" stroke="var(--rule)"/>`;
+  h += `<rect x="${X(0)}" y="${Y(armHalf)}" width="${tip * sc}" height="${2 * armHalf * sc}" rx="${4 * sc}" fill="#1c3a33" opacity=".85"/><circle cx="${c}" cy="${c}" r="${S.R * sc}" fill="#1c3a33" opacity=".85"/>`;
+  h += `<circle cx="${c}" cy="${c}" r="${S.tubeR * sc}" fill="none" stroke="#c8d3d8" stroke-width="${S.tubeD * sc}"/><circle cx="${c}" cy="${c}" r="${S.tubeR * sc}" fill="none" stroke="#ecd08a" stroke-opacity=".7" stroke-width="${S.tubeB * sc}"/>`;
+  if (WT.on && LK.flipT && r.shift >= 0.3) { const d = r.dir, L = (S.tubeR + 26) * sc; h += `<line x1="${c}" y1="${c}" x2="${c + L * Math.cos(d)}" y2="${c - L * Math.sin(d)}" stroke="var(--signal)" stroke-width="1.5"/><text x="${c + (L + 6) * Math.cos(d)}" y="${c - (L + 6) * Math.sin(d) + 4}" text-anchor="middle">low side</text>`; }
+  h += A.map((t) => `<circle class="grab" cx="${X(S.tubeR * Math.cos(t))}" cy="${Y(S.tubeR * Math.sin(t))}" r="${rb}" fill="#c9ced3" stroke="var(--ink)" stroke-width=".8"/>`).join('');
+  h += `<text x="${X(tip) - 4}" y="${Y(-armHalf) + 14}" text-anchor="end">arm</text>`;
+  s.innerHTML = h;
+}
+{ // dial: drag on the ring to move the balls, keeping the grab offset so they don't jump; arrow keys turn them 5 degrees
+  const s = $('#wDial'), ang = (e) => { const b = s.getBoundingClientRect(); return Math.atan2(-(e.clientY - b.top - b.height / 2), e.clientX - b.left - b.width / 2); };
+  s.tabIndex = 0;
+  s.addEventListener('pointerdown', (e) => { wTake(); WT.drag = true; const half = wN() * (S.ballD + 0.05) / S.tubeR * (1 - WT.sp) / 2 + 0.2; WT.grab = wrapA(ang(e) - WT.a); if (Math.abs(WT.grab) > Math.max(0.6, half)) WT.grab = 0; s.setPointerCapture(e.pointerId); s.classList.add('dragging'); WT.a = ang(e) - WT.grab; wUpdate(); });
+  s.addEventListener('pointermove', (e) => { if (!WT.drag) return; WT.a = ang(e) - WT.grab; wUpdate(); });
+  const end = () => { WT.drag = false; s.classList.remove('dragging'); }; s.addEventListener('pointerup', end); s.addEventListener('pointercancel', end);
+  s.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { wTake(); WT.a += (e.key === 'ArrowLeft' ? 1 : -1) * 5 * D2R; wUpdate(); e.preventDefault(); } });
+  new ResizeObserver(drawWeight).observe(s);
+}
+$('#bWeight').onclick = () => { const w = $('#wWin'); w.hidden = !w.hidden; if (!w.hidden) { wTake(); wUpdate(); w.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); } else drawWeight(); };
+$('#wFlip').onclick = () => { wTake(); $('#bFlip').click(); };
+$('#wGather').onclick = () => { wTake(); WT.sp = 0; wUpdate(); };
+$('#wReset').onclick = () => { wTake(); WT.sp = 0; WT.n = null; WT.a = LEAN_A; WT.base = null; wUpdate(); };
+$('#wSpread').oninput = (e) => { wTake(); WT.sp = +e.target.value / 100; wUpdate(); };
+$('#wN').oninput = (e) => { wTake(); WT.n = +e.target.value; wUpdate(); };
+{ // in the 3D view: press on a ball and drag it round the ring; anywhere else still turns the view
+  const vw = $('#viewer'), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = (e) => { const b = cv.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); rc.setFromCamera(ndc, cam); };
+  // where the pointer's ray meets the ring's plane, in the oil ring's own frame, as an angle round the lamp
+  const ringAng = () => { const inv = new THREE.Matrix4().copy(G3.tube.matrixWorld).invert(), o = rc.ray.origin.clone().applyMatrix4(inv), d = rc.ray.direction.clone().transformDirection(inv);
+    if (Math.abs(d.y) < 1e-6) return null; const t = (S.tubeZ - o.y) / d.y; if (t < 0) return null; const p = o.addScaledVector(d, t); return Math.atan2(-p.z, p.x); };
+  vw.addEventListener('pointerdown', (e) => { if (!ren || !balls || !G3.tube || !G3.tube.visible || e.button !== 0) return; ray(e); balls.computeBoundingSphere(); const hit = rc.intersectObject(balls, false)[0]; if (!hit) return; // the balls move, so their bounds go stale
+    const a0 = ringAng(); if (a0 == null) return; e.stopPropagation(); e.preventDefault(); wTake(); $('#wWin').hidden = false; WT.drag3 = e.pointerId; WT.grab = wrapA(a0 - WT.a); ctr.enabled = false; cv.classList.add('weighting'); vw.setPointerCapture(e.pointerId); wUpdate(); }, true);
+  vw.addEventListener('pointermove', (e) => { if (WT.drag3 !== e.pointerId) return; ray(e); const a = ringAng(); if (a != null) { WT.a = a - WT.grab; wUpdate(); } }, true);
+  const end = (e) => { if (WT.drag3 !== e.pointerId) return; WT.drag3 = null; ctr.enabled = true; cv.classList.remove('weighting'); };
+  vw.addEventListener('pointerup', end, true); vw.addEventListener('pointercancel', end, true);
+}
 
 /* ---------------- dome curve editor ---------------- */
 const curveSvg = $('#curve'); let drag = -1, CV = null;
@@ -486,7 +573,7 @@ function tableAndStats() {
   ].filter(Boolean);
   $('#ptab').innerHTML = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
 }
-function show() { show3(); drawLocks(); drawSec(); drawPlan(); drawCurve(); tableAndStats(); $('#legend3').textContent = R.bay ? 'Diffuser, disc and top all lock clockwise' : ''; }
+function show() { show3(); drawLocks(); drawWeight(); drawSec(); drawPlan(); drawCurve(); tableAndStats(); $('#legend3').textContent = R.bay ? 'Diffuser, disc and top all lock clockwise' : ''; }
 
 /* ---------------- export ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
