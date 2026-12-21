@@ -7,6 +7,12 @@
 	"account_id": "dff1b26a061e6ed56990d02428a7be81",
 	"main": "worker.js",
 	"compatibility_date": "2026-10-01",
+	// the live addresses: custom domains on the organisedmess.studio zone (same account). A deploy keeps them attached.
+	"routes": [
+		{ "pattern": "organisedmess.studio", "custom_domain": true },
+		{ "pattern": "www.organisedmess.studio", "custom_domain": true },
+		{ "pattern": "internal.organisedmess.studio", "custom_domain": true }
+	],
 	"assets": {
 		"directory": "./site",
 		"binding": "ASSETS",
