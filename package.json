@@ -1,10 +1,11 @@
 {
   "name": "organised-mess",
   "version": "1.0.0",
-  "description": "organisedmess.studio \u2014 static site in site/ with a small Worker in front (worker.js)",
+  "description": "organisedmess.studio — static site in site/ with a small Worker in front (worker.js)",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:ci": "wrangler deploy"
   },
   "repository": {
     "type": "git",
