@@ -61,6 +61,9 @@ export const DEFAULTS = {
   clr: 0.4, fil: 14, joint: 0.2,
   domeMode: 'super', domePts: null, domeR: 74, domeWall: 2.0, domeSk: 5.5, domeH: 51, domeA: 2, domeB: 0.55, blend: 22, rise: 11, curve: 2.2,
   diskR: 145, diskT: 1.8, bed: 320, diskT2: 3.0, bumpGrow: 9, backTall: 1.3, chinR: 3, podBlend: 20, podNose: 3, podNoseBlend: 9, portRound: 3, edgeT: null, edgeRun: 12,
+  // the base's half of the rim edge (22 Dec 2026, 4c): 'flat' keeps the underside flat (diskT2 thick) to diskR - edgeR, turns up on an
+  // edgeR round and rises as a flat vertical face to the joint, under the top's half of the bead; 'bead' is the older 12 mm taper into it
+  baseEdge: 'flat', edgeR: 2.0,
   // top as one wall from rim to crown (Dec 2026 test prints): the shoulder is hollow, a flat floor plate on the joint plane
   // carries the lock ring out to the rim and hides the arm; gaps thinner than gapMin are left solid
   shell: true, floorT: 1.2, gapMin: 0.6, crownSupA: 15,
@@ -112,8 +115,10 @@ export const DEFAULTS = {
   // disc holds the board, the diffuser, the cell, the coil's foam and the oil ring.
   foamF: 5, padF: 6, // N: what the coil's foam and the tube's pads push up with (assumed; soft foam)
   // antCut: cut the base away round the ESP32's antenna end (off since 21 Dec 2026: the base is closed there). armSink: the arm's pocket
-  // in the base goes this much deeper than the board, so the latch disc closes flat over the arm
-  antCut: false, armSink: 0.3,
+  // in the base goes this much deeper than the board, so the latch disc closes flat over the arm; only inside armSinkR, since further
+  // out the old bead edge curved up and was only ~2.1 mm thick at the arm's tip (r 140), so the sunk pocket broke through there (22 Dec
+  // 2026); with baseEdge 'flat' the base is 3 mm thick to r 143, so the pocket is sunk all the way (0.9 mm of base left under the tip)
+  antCut: false, armSink: 0.3, armSinkR: 1000,
   // modelled supports for the base (21-22 Dec 2026) under every ceiling in the carrier's seat, the cell's hollow and the arm and ESP32
   // pockets: bSupTop under a ceiling (0.15, as the top's middle and 8e's crown: 0.08 fused on the top's crown), bSupXY beside the base,
   // bSupBot above what they stand on; the top bSupSkin of each column is the skin (Support for ABS, solid), the rest the body (ABS-GF,
@@ -530,8 +535,14 @@ export function make(M) {
     const bc = baseCurve(P, J, zb);
     { // underside: flat, then an eased curve (zero slope at both ends) up into the bead over edgeRun mm
       const zU = J - P.diskT2, zE = J - eT, r0 = Math.max(bx - P.edgeRun, Rd * 0.6), ease = (t) => t * t * (3 - 2 * t), o2 = bc.o.filter((p) => p[0] < r0);
+      if (P.baseEdge === 'flat') {
+        // 4c: flat underside out to Rd - edgeR, an edgeR round, then a vertical face at Rd up to the joint (the top's bead meets it there, vertical)
+        const eR = Math.min(P.edgeR || 2, J - zU - 0.2), r1 = Rd - eR, o3 = bc.o.filter((p) => p[0] < r1 - 0.05);
+        o3.push([r1, zU], ...arc(r1, zU + eR, eR, -90, 0, 16).slice(1), [Rd, J]); bc.o = o3; out.edge = { r0: r1, rho: eR, eT: J - zU, flat: J - (zU + eR) };
+      } else {
       for (let i = 0; i <= 24; i++) { const r = r0 + (bx - r0) * i / 24, zb2 = bc.o.reduce((a, p) => (Math.abs(p[0] - r) < Math.abs(a[0] - r) ? p : a))[1]; o2.push([r, Math.max(zb2, zU + (zE - zU) * ease(i / 24))]); }
       o2.push(...arc(bx, bz, rho, -90, aJ, 12).slice(1)); bc.o = o2; out.edge = { r0, rho, eT };
+      }
     }
     out.baseCurve = bc.o;
     const baseCS = revCS([...bc.o, [0, J]]);
@@ -597,7 +608,8 @@ export function make(M) {
         // the coil's pocket in the floor: open to the holder's pocket above it
         const co = k(k(k(off(off(k(CS.square([CO.l + 2 * CO.cl, CO.w + 2 * CO.cl], true)), -1), 1).extrude(zHB + 0.2 - (zb + CO.floor))).rotate(0, 0, CO.rot)).translate(0, 0, zb + CO.floor));
         return U([inr, co]); })() : k(innerB.intersect(U([shrink, cone, k(dr.intersect(cyl(Rd, zHB, J + 10, 0, 0, SEG * 2)))])));
-      const cutA = [ext(bo, zb0 - (clamp ? P.armSink || 0 : 0), J + 6), cav];
+      const cutA = [ext(bo, zb0, J + 6), cav];
+      if (clamp && P.armSink > 0) cutA.push(ext(k(bo.intersect(k(CS.circle(P.armSinkR || 125, SEG * 2)))), zb0 - P.armSink, zb0 + 0.01));
       cutA.push(box(P.modL + 1, P.modW + 1, P.modH + 0.4 + 0.01, P.modX, P.modY, zb0 - P.modH - 0.4, P.modRot));
       (P.pockets || []).forEach(([, x0, x1, y0, y1, d]) => cutA.push(box(x1 - x0, y1 - y0, d + 0.01, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d)));
       // with antCut off the base is closed round the antenna, but the module's own footprint stays open upward where it hangs under

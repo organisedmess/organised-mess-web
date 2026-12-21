@@ -47,7 +47,7 @@ try {
   if (!(st.latchRev >= 3)) { drop(['rimFlatFrom', 'rimFlatR', 'latchR', 'hookR']); st.latchRev = 3; }
   // 21 Dec, after the v33 lock test: deeper hooks, a deeper and tighter tab pocket, the base closed round the antenna, a deeper arm
   // pocket, modelled base supports, and the base on the 0.4 mm nozzle at 0.04 mm layers like the top
-  if (!(st.latchRev >= 4)) { drop(['hookBite', 'hookLip', 'hookFoot', 'tabPocketD', 'tabPocketCl', 'antCut', 'armSink', 'bSupTop']); if (st.print) delete st.print.base; st.latchRev = 4; }
+  if (!(st.latchRev >= 4)) { drop(['hookBite', 'hookLip', 'hookFoot', 'tabPocketD', 'tabPocketCl', 'antCut', 'armSink', 'armSinkR', 'bSupTop', 'baseEdge', 'edgeR']); if (st.print) delete st.print.base; st.latchRev = 4; }
   // board v23 and the carrier (17 Dec): no USB-C or screws, a coil in the floor, the oil ring in the base, the short-sweep base, the A2 dome,
   // and one turn of the latch disc holding everything inside. Saved settings keep the colours, print settings and dome curve.
   if (st.boardRev !== 23 && st.boardRev !== 33) { drop(BOARD_KEYS.concat(['found', 'massParts', 'ringHold', 'flat', 'bowlR', 'round', 'depthExtra', 'domeFinish', 'rimFlat'])); st.boardRev = 23; }
