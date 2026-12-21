@@ -45,5 +45,7 @@
 			"binding": "ADMIN",
 			"service": "organised-mess-admin"
 		}
-	]
+	],
+	// request logs and console output in the dashboard (Observability), as on the other Workers
+	"observability": { "enabled": true }
 }
