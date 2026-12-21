@@ -114,11 +114,12 @@ export const DEFAULTS = {
   // antCut: cut the base away round the ESP32's antenna end (off since 21 Dec 2026: the base is closed there). armSink: the arm's pocket
   // in the base goes this much deeper than the board, so the latch disc closes flat over the arm
   antCut: false, armSink: 0.3,
-  // modelled supports for the base (21 Dec 2026), all Support for ABS, under every ceiling in the carrier's seat, the coil pocket and the
-  // arm and ESP32 pockets: bSupTop under a ceiling (round 9's crown gap at 0.04 mm layers), bSupXY beside the base, bSupBot above what
-  // they stand on, the top bSupSkin of each column solid (skin), the rest the body; built in bSupDz steps (the print's 0.04 mm
+  // modelled supports for the base (21-22 Dec 2026) under every ceiling in the carrier's seat, the cell's hollow and the arm and ESP32
+  // pockets: bSupTop under a ceiling (0.15, as the top's middle and 8e's crown: 0.08 fused on the top's crown), bSupXY beside the base,
+  // bSupBot above what they stand on; the top bSupSkin of each column is the skin (Support for ABS, solid), the rest the body (ABS-GF,
+  // sparse, so only the skin's layers change filament); built in bSupDz steps (the print's 0.04 mm
   // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
-  baseSup: true, bSupTop: 0.08, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
+  baseSup: true, bSupTop: 0.15, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
   press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
   ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
@@ -686,7 +687,7 @@ export function make(M) {
     // The base prints upside down, joint face on the bed (print height h = J - z). Our own supports stand on the bed or on the base under
     // every ceiling in three zones: the carrier's seat, the coil pocket's floor, and the arm's pocket with the ESP32's and the small
     // parts' pockets. Rule as the top's round 9: bSupTop under a ceiling, bSupXY beside the base, bSupBot above what they stand on.
-    // The top bSupSkin of each column is the skin (solid), the rest is the body (sparse). All Support for ABS. Built in bSupDz layers.
+    // The top bSupSkin of each column is the skin (Support for ABS, solid), the rest is the body (ABS-GF, sparse). Built in bSupDz layers.
     if (clamp && P.baseSup && hq) {
       const dz = P.bSupDz, gT = Math.max(1, Math.round(P.bSupTop / dz)), gB = Math.max(1, Math.round(P.bSupBot / dz)), nS = Math.max(1, Math.round(P.bSupSkin / dz));
       const circ = (r) => k(CS.circle(r, SEG * 2)), rS0 = KR.rW - 0.1, rS1 = KR.g0 + 0.6;
@@ -737,7 +738,7 @@ export function make(M) {
       { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
         const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
         if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
-        else out.ok.push(`Base supports, modelled (no slicer supports): in Support for ABS under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column is solid skin, the rest a sparse body. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column is a solid skin in Support for ABS, the rest a sparse body in ABS-GF. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
     }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
