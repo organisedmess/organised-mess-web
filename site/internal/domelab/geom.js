@@ -76,7 +76,7 @@ export const DEFAULTS = {
   // charging coil (TDK WR483245) on the base's floor under the holder, turned coilRot so its leads come up beside the solder pads
   coil: { l: 48.2, w: 32.2, t: 1.0, rot: -33, cl: 0.4, floor: 1.2 },
   bowlR: 66, flat: 50, round: 2, band: 0, blend2: 13, baseWall: 1.8, floor: 1.8, depthExtra: 8, ledge: 1.0,
-  lockW: 2.4, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
+  lockW: 3.1, lockC: 0.35, lockB: 1.0, lockH: 2.6, twist: 40, lugW: 24, boardCl: 0.3, ledgeW: 1.6, ledgeT: 1.6, ringDrop: 14, clamp: 0.35,
   // latch disc (round 4, 12 Dec 2026): the top twist-locks onto a disc at r latchR near the rim, not onto the centre ring. No glue:
   // the disc's hooks twist under lips cut into the base's joint face (the base prints joint-face down, so it can carry undercut
   // slots but nothing that stands up), and a spring tab in the disc clicks a nub into a pocket in the base so it can't turn back.
@@ -108,7 +108,7 @@ export const DEFAULTS = {
   // the carrier's upstand (press above the joint) and a second set of hooks near the middle (hook2R) takes the load, so one turn of the
   // disc holds the board, the diffuser, the cell, the coil's foam and the oil ring.
   foamF: 5, padF: 6, // N: what the coil's foam and the tube's pads push up with (assumed; soft foam)
-  press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
+  press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.8, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
   ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
   // ringSeat: gap between the cone under the ring's ledge and the base's cone below it (0 = the ring sits on it, centred).
@@ -122,7 +122,7 @@ export const DEFAULTS = {
   usbMode: 'none', usbX: 56, plugW: 13, plugH: 7.5, usbCl: 0.3,
   feet: false, footD: 10, footT: 1.2, footR: 6,
   ovhA: 55, // steepest overhang (deg from flat) the base's and ring's inner walls may have: printed with no support
-  cup: true, cupCl: 0.3, cupWall: 1.0, cupGap: 8, cupT: 1.2, bayH: 1.2, bayTwist: 30, bayLugW: 20,
+  cup: true, cupCl: 0.3, cupWall: 1.0, cupGap: 8, cupT: 1.2, bayH: 2.0, bayTwist: 30, bayLugW: 20, bayN: 4, // 21 Dec: 4 lugs 2.0 mm deep in a 3.1 mm ring wall (were 3 at 1.2 in 2.4): the diffuser and a 77 g board mock fell out of the carrier when turned over
 };
 
 const D2R = Math.PI / 180;
@@ -365,10 +365,10 @@ export function make(M) {
     const inGap = (a, m) => gaps.some(g => angD(a, g.a) < g.h + m), inArm = (a, m) => angD(a, 0) < armHalf + m;
     let lug = null; for (let f = 0; f < 120 && !lug; f++) { const th = [0, 1, 2].map(i => (f + 120 * i) * D2R); if (th.every(t => !inArm(t, lw + 4 * D2R) && !inArm(t + tw, lw + 4 * D2R))) lug = th; }
     out.lug = lug; const lugs = lug || [0, 1, 2].map(i => (60 + 120 * i) * D2R);
-        // the diffuser cup twists into the ring: 3 lugs on its foot drop down entry channels in the ring's bore and turn bayTwist deg
+        // the diffuser cup twists into the ring: bayN lugs on its foot drop down entry channels in the ring's bore and turn bayTwist deg
     const Rc = ri - P.cupCl, bz0 = 0.9, bz1 = bz0 + Math.max(1, P.bayLugH || 1), bw = P.bayLugW / 2 * D2R, btw = P.bayTwist * D2R;
-    let bay = null; for (let f = 0; f < 120 && !bay; f++) { const th = [0, 1, 2].map(i => (f + 60 + 120 * i) * D2R); if (th.every(t => !inArm(t, bw + 3 * D2R) && !inArm(t + btw, bw + 3 * D2R) && !inArm(t + btw / 2, bw + 3 * D2R))) bay = th; }
-    out.bay = bay; const bays = bay || [0, 1, 2].map(i => (90 + 120 * i) * D2R);
+    const bN = Math.max(3, Math.round(P.bayN || 3)), bStep = 360 / bN; let bay = null; for (let f = 0; f < bStep && !bay; f++) { const th = Array.from({ length: bN }, (_, i) => (f + (bN === 3 ? 60 : bStep / 2) + bStep * i) * D2R); if (th.every(t => !inArm(t, bw + 3 * D2R) && !inArm(t + btw, bw + 3 * D2R) && !inArm(t + btw / 2, bw + 3 * D2R))) bay = th; }
+    out.bay = bay; const bays = bay || Array.from({ length: bN }, (_, i) => (90 + bStep * i) * D2R);
     out.lock = { ri, ro, rR, rRi, hb, zr, zg, dB, zgB, Rc, rL, cI, cO, trapped };
     const disc = P.latch === 'disc' && P.shell && !trapped, clamp = disc && P.ringHold === 'clamp', tube = clamp && P.tube, tA = Math.tan((P.ovhA || 55) * D2R); // tA: walls close in at ovhA from flat (was 40, an inverted tan)
     // latch disc numbers: collar rC0..rC1, lugs to rC1 + bite, the top's lip from rTip out to its solid rim at rS0
@@ -964,6 +964,9 @@ export function make(M) {
         else ok.push(msg);
         if (P.leafT < 2 * lh('ring') - 1e-6) X.push(`The spring bridge (${P.leafT} mm) is under two layers at ${lh('ring')} mm.`);
       }
+      { const eng = P.bayH - P.cupCl, worst = P.bayH - 2 * P.cupCl, wall = ro - (Rc + P.bayH + P.bayCl), wallE = ro - (Rc + P.bayH + 0.2 + P.bayCl); out.num.bayEng = { eng, worst, wall, wallE, n: bays.length };
+        const m = `Diffuser lock: ${bays.length} lugs reach ${eng.toFixed(2)} mm into the carrier's wall (${worst.toFixed(2)} mm on the far side if the diffuser sits hard over to one side), with ${wall.toFixed(2)} mm of wall left outside their groove (${wallE.toFixed(2)} mm at the entry channels).`;
+        if (worst < 1.0) X.push(`${m} Under 1 mm at worst: upside down the board's weight can lever it out. Deepen the lugs.`); else if (wallE < 0.9) X.push(`${m} The wall outside the channels is thin; thicken the ring wall.`); else ok.push(m); }
       if (P.bayH < 1.1 * lwP('cup')) X.push(`The diffuser's lugs stick out ${P.bayH} mm, less than a line from its ${nz('cup')} mm nozzle (${lwP('cup')} mm); they'll come out rounded. Make them at least ${(1.2 * lwP('cup')).toFixed(1)} mm.`);
     }
     if (!disc && gdT < 0.4 * nz('top')) X.push(`The top's click detent is only ${gdT.toFixed(2)} mm deep, fine detail for a ${nz('top')} mm nozzle; it will click softly. A bigger bead (lugs) sharpens it.`);
