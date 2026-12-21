@@ -3,6 +3,8 @@
 	// that serves the Capabilities deep link, the contact form endpoint and the /internal login.
 	// _headers in site/ are honoured.
 	"name": "organised-mess-web",
+	// the organisedmess Cloudflare account (moved from the personal account in December 2026)
+	"account_id": "dff1b26a061e6ed56990d02428a7be81",
 	"main": "worker.js",
 	"compatibility_date": "2026-10-01",
 	"assets": {
@@ -14,8 +16,10 @@
 		// so no file may be served straight from the asset cache. Public pages are passed on to the assets.
 		"run_worker_first": true
 	},
-	// outbound email: SMTP to Google Workspace from the Worker, as GMAIL_USER. Secrets set in the
-	// dashboard (never here): GMAIL_APP_PASSWORD, TURNSTILE_SECRET.
+	// outbound email: SMTP to Google Workspace from the Worker, as GMAIL_USER.
+	// Secrets, set in the dashboard (never here): AGENT_TOKEN (Claude's admin API token), INTERNAL_USER and
+	// INTERNAL_PASSWORD (first owner sign-in only; accounts live in TOOLS_KV), and for the contact form
+	// GMAIL_APP_PASSWORD and TURNSTILE_SECRET. Optional: INTERNAL_SECRET (extra entropy for the cookie key).
 	"vars": {
 		"GMAIL_USER": "matthew@organisedmess.studio",
 		"CONTACT_TO": "matthew@organisedmess.studio"
@@ -24,7 +28,7 @@
 	"kv_namespaces": [
 		{
 			"binding": "TOOLS_KV",
-			"id": "042433a2ee98480f948c82b3ff607a2f",
+			"id": "d869f8e0cd7648619d1d85c0b9d46aad",
 			"remote": true
 		}
 	],
