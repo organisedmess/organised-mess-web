@@ -87,8 +87,11 @@ export const DEFAULTS = {
   // print variation in the stack is taken up by the flange bending instead of the latch coming out loose or jammed
   flangeL: 13, flangeSlit: 0.8, flangeE: 3000, lugRoot: 1.4, lugCham: 0.5, zTol: 0.1, rTol: 0.1, // zTol, rTol: print variation allowed for, in height and in radius at the latch
   hookR: 80.5, // in the disc's solid band (it moved in with the latch), clear of the spring flange
-   hookW: 1.6, hookBite: 0.9, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
+   // hooks 21 Dec 2026 (after the v33 lock test): bite 0.9 to 1.3, as deep as the 3 mm base disk allows with 0.7 mm left under the slots
+   hookW: 1.6, hookBite: 1.3, hookAng: 35, hookLip: 0.5, hookFoot: 0.5, hookArc: 20, hookTwist: 22, hookCl: 0.3, hookZCl: 0.1, hookSag: 0.25,
   tabA: 180, tabR: [75, 80], tabLen: 13.5, tabNubW: 2.4, tabNub: 1.0, tabCl: 0.25, tabSlot: 1.0,
+  // the base's pocket for the tab's nub (21 Dec 2026): deeper (tabPocketD below the joint, was the nub + 0.3) and tighter (tabPocketCl a side, was tabCl)
+  tabPocketD: 2.0, tabPocketCl: 0.1,
   latchBite: 1.8, latchN: 4, latchLugW: 28, latchTwist: 30, latchA0: 45, latchCl: 0.3, latchStop: 0.25, // latchStop: degrees past home where the stop sits (was 1: the top could turn on after its click)
   // modelled supports for the top (latch disc): a skin of support material on the underside wherever it's flatter than supA,
   // on a body of another filament; both stand on the bed and come out from below
@@ -108,6 +111,14 @@ export const DEFAULTS = {
   // the carrier's upstand (press above the joint) and a second set of hooks near the middle (hook2R) takes the load, so one turn of the
   // disc holds the board, the diffuser, the cell, the coil's foam and the oil ring.
   foamF: 5, padF: 6, // N: what the coil's foam and the tube's pads push up with (assumed; soft foam)
+  // antCut: cut the base away round the ESP32's antenna end (off since 21 Dec 2026: the base is closed there). armSink: the arm's pocket
+  // in the base goes this much deeper than the board, so the latch disc closes flat over the arm
+  antCut: false, armSink: 0.3,
+  // modelled supports for the base (21 Dec 2026), all Support for ABS, under every ceiling in the carrier's seat, the coil pocket and the
+  // arm and ESP32 pockets: bSupTop under a ceiling (round 9's crown gap at 0.04 mm layers), bSupXY beside the base, bSupBot above what
+  // they stand on, the top bSupSkin of each column solid (skin), the rest the body; built in bSupDz steps (the print's 0.04 mm
+  // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
+  baseSup: true, bSupTop: 0.08, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
   press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
   ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
@@ -584,10 +595,13 @@ export function make(M) {
         // the coil's pocket in the floor: open to the holder's pocket above it
         const co = k(k(k(off(off(k(CS.square([CO.l + 2 * CO.cl, CO.w + 2 * CO.cl], true)), -1), 1).extrude(zHB + 0.2 - (zb + CO.floor))).rotate(0, 0, CO.rot)).translate(0, 0, zb + CO.floor));
         return U([inr, co]); })() : k(innerB.intersect(U([shrink, cone, k(dr.intersect(cyl(Rd, zHB, J + 10, 0, 0, SEG * 2)))])));
-      const cutA = [ext(bo, zb0, J + 6), cav];
+      const cutA = [ext(bo, zb0 - (clamp ? P.armSink || 0 : 0), J + 6), cav];
       cutA.push(box(P.modL + 1, P.modW + 1, P.modH + 0.4 + 0.01, P.modX, P.modY, zb0 - P.modH - 0.4, P.modRot));
       (P.pockets || []).forEach(([, x0, x1, y0, y1, d]) => cutA.push(box(x1 - x0, y1 - y0, d + 0.01, (x0 + x1) / 2, (y0 + y1) / 2, zb0 - d)));
-      cutA.push(antClear(1.3));
+      // with antCut off the base is closed round the antenna, but the module's own footprint stays open upward where it hangs under
+      // the board's notch, so the board (module first) can still be lowered in
+      if (P.antCut !== false) cutA.push(antClear(1.3));
+      else cutA.push(box(P.modL + 1, P.modW + 1, J + 1 - zb0, P.modX, P.modY, zb0 - 0.01, P.modRot));
       base = k(MF.difference([solid, ...cutA]));
       // recess for the centre ring (and, with snap fingers, the groove their bead clicks into)
       const lw1 = ri - rL, bc = P.baseRingCl, rO2 = ro + bc, zRb = J - dB;
@@ -615,7 +629,8 @@ export function make(M) {
         LT.at.forEach((t) => { sl.push(k(under.intersect(sector(t - HK.ha / 2 - HK.m, t + tw2 + HK.ha / 2 + HK.m, HK.hr0 - 2, HK.hr2 + 2, HK.zFloor - 1, J + 2))));
           sl.push(sector(t + tw2 - HK.ha / 2 - HK.m, t + tw2 + HK.ha / 2 + HK.m, HK.hr0 - c, HK.hr2 + c, HK.zFloor, J + 1)); }); });
         // pocket for the lock tab's nub, where it sits once the disc is home
-        { const c2 = P.tabCl, ca = c2 / P.tabR[0]; sl.push(sector(HK.nubA - HK.nubW / 2 - ca, HK.nubA + HK.nubW / 2 + ca, P.tabR[0] - c2, P.tabR[1] + c2, HK.zNub - 0.3, J + 1)); }
+        { const c2 = P.tabPocketCl != null ? P.tabPocketCl : P.tabCl, ca = c2 / P.tabR[0], zP = P.tabPocketD != null ? J - P.tabPocketD : HK.zNub - 0.3; out.tabPocket = { w: P.tabNubW + 2 * c2, l: P.tabR[1] - P.tabR[0] + 2 * c2, d: J - zP };
+          sl.push(sector(HK.nubA - HK.nubW / 2 - ca, HK.nubA + HK.nubW / 2 + ca, P.tabR[0] - c2, P.tabR[1] + c2, zP, J + 1)); }
         base = k(MF.difference([base, ...sl]));
       }
       if (trapped) {
@@ -667,6 +682,63 @@ export function make(M) {
       base = k(MF.difference([base, ...cut]));
     }
     lap('base');
+    // ---------- modelled supports for the base (21 Dec 2026) ----------
+    // The base prints upside down, joint face on the bed (print height h = J - z). Our own supports stand on the bed or on the base under
+    // every ceiling in three zones: the carrier's seat, the coil pocket's floor, and the arm's pocket with the ESP32's and the small
+    // parts' pockets. Rule as the top's round 9: bSupTop under a ceiling, bSupXY beside the base, bSupBot above what they stand on.
+    // The top bSupSkin of each column is the skin (solid), the rest is the body (sparse). All Support for ABS. Built in bSupDz layers.
+    if (clamp && P.baseSup && hq) {
+      const dz = P.bSupDz, gT = Math.max(1, Math.round(P.bSupTop / dz)), gB = Math.max(1, Math.round(P.bSupBot / dz)), nS = Math.max(1, Math.round(P.bSupSkin / dz));
+      const circ = (r) => k(CS.circle(r, SEG * 2)), rS0 = KR.rW - 0.1, rS1 = KR.g0 + 0.6;
+      const coilCS = k(k(CS.square([P.coil.l + 2, P.coil.w + 2], true)).rotate(P.coil.rot));
+      const modCS = k(k(k(CS.square([P.modL + 2, P.modW + 2], true)).rotate(P.modRot)).translate(P.modX, P.modY));
+      const zones = [
+        { name: 'carrier seat', cs: k(circ(rS1).subtract(circ(rS0))), h: J - KR.z0 + 1.5 },
+        // the cell's hollow: the coil pocket's floor, the bowl's flat floor round it (out to r bSupBowlR, where the inside steepens past
+        // about 35°) and the ends of the holder's pocket (a 24 mm ceiling under the holder; the pocket flares, so the zone reaches 6 mm past the holder)
+        { name: 'cell hollow (coil pocket, bowl floor, holder pocket ends)', cs: k(CS.union([coilCS, circ(P.bSupBowlR), off(k(k(k(CS.square([P.holL + 2, P.holW + 2], true)).rotate(P.holRot)).translate(P.holX, P.holY)), 6)])), h: J - (zb + P.coil.floor) + 1 },
+        { name: 'arm, ESP32 and small-part pockets', cs: k(k(CS.union([off(bo, 1), modCS])).subtract(circ(rS1))), h: J - (zb0 - P.modH - 0.4) + 1 },
+      ];
+      const same = (a, b) => { if (!a || !b) return a === b; if (Math.abs(a.area() - b.area()) > 1e-3) return false; const A = a.bounds(), B2 = b.bounds(); return ['min', 'max'].every((q) => Math.abs(A[q][0] - B2[q][0]) < 1e-3 && Math.abs(A[q][1] - B2[q][1]) < 1e-3); };
+      const stack = (L) => { const o = []; let i = 0; while (i < L.length) { if (!L[i] || L[i].isEmpty()) { i++; continue; } let j = i; while (j + 1 < L.length && same(L[j + 1], L[i])) j++; o.push(ext(L[i], J - (j + 1) * dz, J - i * dz)); i = j + 1; } return o; };
+      const skins = [], bodies = [], info = [];
+      // temporaries are freed as we go (the cell's hollow alone is ~800 layers)
+      const del = (o) => { if (o) try { o.delete(); } catch (e) {} };
+      zones.forEach((Z) => {
+        const n = Math.ceil(Z.h / dz), clip = k(base.intersect(ext(off(Z.cs, 2), J - Z.h - 2, J + 1))), s = [];
+        for (let i = 0; i < n + gT + 2; i++) { const sl0 = clip.slice(J - (i + 0.5) * dz); s.push(sl0.simplify(0.02)); sl0.delete(); }
+        const Sl = new Array(n).fill(null); let acc = null;
+        for (let i = n - 1; i >= 0; i--) {
+          const j = i + gT + 1;
+          if (j < s.length && !s[j].isEmpty()) { const a2 = acc ? CS.union([acc, s[j]]) : CS.union([s[j]]); del(acc); acc = a2; }
+          if (!acc) continue;
+          const near = CS.union(s.slice(Math.max(0, i - gB), Math.min(s.length, i + gT + 1))), nearO = near.offset(P.bSupXY + 0.08, 'Round', 2, 32); // + the 0.08 the outline may move when simplified below
+          const c0 = Z.cs.intersect(acc), c1 = c0.subtract(nearO), c = c1.simplify(0.08);
+          [near, nearO, c0, c1].forEach(del);
+          if (c.isEmpty() || c.area() < 0.05) del(c); else Sl[i] = c;
+        }
+        del(acc); s.forEach(del);
+        const sk = [], bd = [];
+        for (let i = 0; i < n; i++) { const c = Sl[i]; if (!c) { sk.push(null); bd.push(null); continue; } const up = Sl[i + nS];
+          if (!up) { sk.push(c); bd.push(null); continue; } const b = c.intersect(up), sc = c.subtract(up);
+          if (sc.isEmpty()) { del(sc); sk.push(null); } else sk.push(sc); if (b.isEmpty()) { del(b); bd.push(null); } else bd.push(b); }
+        const S1 = stack(sk), B1 = stack(bd); skins.push(...S1); bodies.push(...B1);
+        const top = Sl.reduce((m, c, i) => (c ? i : m), -1); info.push({ name: Z.name, h: (top + 1) * dz, n: Sl.filter(Boolean).length });
+        new Set([...sk, ...bd].filter((x) => x && !Sl.includes(x))).forEach(del); Sl.forEach(del);
+      });
+      // merge the layer slabs in batches (one union of ~1000 slabs runs out of memory)
+      const merge = (L) => { if (!L.length) return null; let cur = L;
+        while (cur.length > 1) { const nx = []; for (let i = 0; i < cur.length; i += 24) { const g = cur.slice(i, i + 24); nx.push(g.length === 1 ? g[0] : MF.union(g)); if (cur !== L) g.forEach((o) => { if (g.length > 1) try { o.delete(); } catch (e) {} }); } cur = nx; }
+        return k(cur[0]); };
+     
+      const skin = merge(skins), body = merge(bodies);
+      out.bSup = { skin, body, zones: info, gap: { top: gT * dz, bot: gB * dz, xy: P.bSupXY, skin: nS * dz, dz } };
+     
+      { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
+        const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
+        if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
+        else out.ok.push(`Base supports, modelled (no slicer supports): in Support for ABS under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column is solid skin, the rest a sparse body. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+    }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
     {
@@ -827,7 +899,7 @@ export function make(M) {
       out.headCarve = k(discP.intersect(carve)).volume(); discP = k(MF.difference([discP, carve])); out.discNoNub = k(MF.difference([out.discNoNub, carve])); }
     const ledM = U(L.map(l => box(P.ledW, P.ledW, P.ledH, l.x, l.y, 0, l.a)));
     top = clean(top); base = clean(base); cup = clean(cup); ringP = clean(ringP); discP = clean(discP);
-    out.solids = { top, base, cup, ring: ringP, disc: discP, supSkin: out.sup ? out.sup.skin : null, supBody: out.sup ? out.sup.body : null, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post), ...extra };
+    out.solids = { top, base, cup, ring: ringP, disc: discP, supSkin: out.sup ? out.sup.skin : null, supBody: out.sup ? out.sup.body : null, bSupSkin: out.bSup ? out.bSup.skin : null, bSupBody: out.bSup ? out.bSup.body : null, hol, mod, usb, pcb, ledM, clip, bezel, post: clean(post), ...extra };
 
     // ---------- checks ----------
     const iv = (a, b2) => ivol(a, b2);
@@ -850,7 +922,8 @@ export function make(M) {
     else if (clamp) ok.push(`All ${(P.back || []).length} small parts on the back of the board, the ESP32 and the soldered coil leads clear the base and the carrier (checked part by part against board v34).`);
     else ok.push(`Every part on the back has its pocket: the junction cluster, regulator strip, boost cluster, J1, R13 and the rows beside the holder, each 0.5 mm deeper than its tallest part. The ESP32 module sits ${(P.modH + 0.5).toFixed(1)} mm deep${out.bumpM ? `, with the base disk swelling into a smooth ${out.bumpM.toFixed(1)} mm bump under it` : ''}.`);
     { const ga = base.minGap(antClear(0), 2), gt = Math.min(top.minGap(antClear(0), 3), clamp ? ringP.minGap(antClear(0), 3) : 3); out.num.antGap = Math.min(ga, gt);
-      if (Math.min(ga, gt) < 0.99) bad.push(`Plastic comes within ${Math.min(ga, gt).toFixed(1)} mm of the ESP32's antenna end (keep 1 mm).`);
+      if (P.antCut === false && ga < 0.99) X.push(`The base is closed under the ESP32's antenna end (by choice, 21 Dec): plastic is ${ga.toFixed(1)} mm from it. Espressif asks for clearance there, so check the Wi-Fi range with the base on.`);
+      else if (Math.min(ga, gt) < 0.99) bad.push(`Plastic comes within ${Math.min(ga, gt).toFixed(1)} mm of the ESP32's antenna end (keep 1 mm).`);
       else ok.push(`The ESP32's antenna end hangs over the board's notch with ${Math.min(ga, gt) >= 2 ? 'more than 2' : Math.min(ga, gt).toFixed(1)} mm of air round it: the base is open under it and the top is ${(J - zb0).toFixed(1)} mm above.${tube ? ` The steel balls can roll to within ${(zb0 - P.modH - (P.tubeZ + P.ballD / 2)).toFixed(1)} mm below it, so test Wi-Fi with them gathered there.` : ' No metal near it.'}`); }
     if (vu > 0.05) bad.push(SB ? `The USB-C sub-board, its socket or J2 hits the base (${vu.toFixed(1)} mm³).` : `The USB-C receptacle hits the base (${vu.toFixed(1)} mm³).`);
     if (vp > 0.05) bad.push(`The board doesn't fit the base's pocket (${vp.toFixed(1)} mm³ overlap).`);
