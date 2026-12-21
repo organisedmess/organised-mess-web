@@ -117,9 +117,10 @@ export const DEFAULTS = {
   // modelled supports for the base (21-22 Dec 2026) under every ceiling in the carrier's seat, the cell's hollow and the arm and ESP32
   // pockets: bSupTop under a ceiling (0.15, as the top's middle and 8e's crown: 0.08 fused on the top's crown), bSupXY beside the base,
   // bSupBot above what they stand on; the top bSupSkin of each column is the skin (Support for ABS, solid), the rest the body (ABS-GF,
-  // sparse, so only the skin's layers change filament); built in bSupDz steps (the print's 0.04 mm
+  // sparse, so only the skin's layers change filament); the skin also wraps the body's sides for bSupSide wherever it comes near the base
+  // (within bSupXY + bSupSide), so no ABS-GF faces the base across an air gap; built in bSupDz steps (the print's 0.04 mm
   // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
-  baseSup: true, bSupTop: 0.15, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
+  baseSup: true, bSupTop: 0.15, bSupSide: 0.8, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
   press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
   ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
@@ -708,24 +709,28 @@ export function make(M) {
       zones.forEach((Z) => {
         const n = Math.ceil(Z.h / dz), clip = k(base.intersect(ext(off(Z.cs, 2), J - Z.h - 2, J + 1))), s = [];
         for (let i = 0; i < n + gT + 2; i++) { const sl0 = clip.slice(J - (i + 0.5) * dz); s.push(sl0.simplify(0.02)); sl0.delete(); }
-        const Sl = new Array(n).fill(null); let acc = null;
+        const Sl = new Array(n).fill(null), Wl = new Array(n).fill(null); let acc = null;
         for (let i = n - 1; i >= 0; i--) {
           const j = i + gT + 1;
           if (j < s.length && !s[j].isEmpty()) { const a2 = acc ? CS.union([acc, s[j]]) : CS.union([s[j]]); del(acc); acc = a2; }
           if (!acc) continue;
           const near = CS.union(s.slice(Math.max(0, i - gB), Math.min(s.length, i + gT + 1))), nearO = near.offset(P.bSupXY + 0.08, 'Round', 2, 32); // + the 0.08 the outline may move when simplified below
           const c0 = Z.cs.intersect(acc), c1 = c0.subtract(nearO), c = c1.simplify(0.08);
-          [near, nearO, c0, c1].forEach(del);
-          if (c.isEmpty() || c.area() < 0.05) del(c); else Sl[i] = c;
+          [c0, c1].forEach(del);
+          if (c.isEmpty() || c.area() < 0.05) del(c); else { Sl[i] = c; if (P.bSupSide > 0) { const wO = near.offset(P.bSupXY + 0.08 + P.bSupSide, 'Round', 2, 32), w = c.intersect(wO); del(wO); if (w.isEmpty()) del(w); else Wl[i] = w; } }
+          [near, nearO].forEach(del);
         }
         del(acc); s.forEach(del);
         const sk = [], bd = [];
         for (let i = 0; i < n; i++) { const c = Sl[i]; if (!c) { sk.push(null); bd.push(null); continue; } const up = Sl[i + nS];
-          if (!up) { sk.push(c); bd.push(null); continue; } const b = c.intersect(up), sc = c.subtract(up);
-          if (sc.isEmpty()) { del(sc); sk.push(null); } else sk.push(sc); if (b.isEmpty()) { del(b); bd.push(null); } else bd.push(b); }
+          if (!up) { sk.push(c); bd.push(null); continue; } const b0 = c.intersect(up), sc0 = c.subtract(up), w = Wl[i];
+          // the side sleeve joins the skin and comes out of the body
+          // drop slivers the sleeve can leave (an opening by 0.1 mm), so no zero-thickness flap of the body reaches the base
+          const b1 = w ? b0.subtract(w) : b0, b2 = w ? b1.offset(-0.1, 'Miter') : null, b = w ? b2.offset(0.1, 'Miter') : b1, sc = w ? CS.union([sc0, w]) : sc0; if (w) { [b0, sc0, b1, b2].forEach(del); }
+          if (sc.isEmpty()) { del(sc); sk.push(null); } else sk.push(sc); if (b.isEmpty() || b.area() < 0.05) { del(b); bd.push(null); } else bd.push(b); }
         const S1 = stack(sk), B1 = stack(bd); skins.push(...S1); bodies.push(...B1);
         const top = Sl.reduce((m, c, i) => (c ? i : m), -1); info.push({ name: Z.name, h: (top + 1) * dz, n: Sl.filter(Boolean).length });
-        new Set([...sk, ...bd].filter((x) => x && !Sl.includes(x))).forEach(del); Sl.forEach(del);
+        new Set([...sk, ...bd].filter((x) => x && !Sl.includes(x))).forEach(del); Sl.forEach(del); Wl.forEach(del);
       });
       // merge the layer slabs in batches (one union of ~1000 slabs runs out of memory)
       const merge = (L) => { if (!L.length) return null; let cur = L;
@@ -738,7 +743,7 @@ export function make(M) {
       { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
         const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
         if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
-        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column is a solid skin in Support for ABS, the rest a sparse body in ABS-GF. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides, is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
     }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
