@@ -360,7 +360,8 @@ export function make(M) {
     const c0 = P.lockC, ri = R + P.boardCl, ro = ri + P.lockW, hb = P.lockB, hL = P.lockH, cI = trapped ? ro + P.baseRingCl : ri, cO = trapped ? cI + P.collarW : ro;
     const rRi = ri - c0, rR = cO + c0, zr = hL + (trapped ? P.roofCl : 0.6), zg = hL - 1.4, roof = (rR - rRi) / 2;
     const rL = R - P.ledgeW, zL1 = zb0, zL0 = zb0 - P.ledgeT, dB = trapped ? J - (zL0 - (ri - rL) - 1.2) : P.ringDrop, zrB = dB + 0.6, zgB = dB - 2, gdT = Math.max(0.2, hb - c0 - 0.2), hbF = P.snapB + P.baseRingCl;
-    const armHalf = Math.asin(Math.min(0.95, (P.armW / 2 + P.clr + 0.2) / ri)), lw = P.lugW / 2 * D2R, tw = P.twist * D2R;
+    // 21 Dec: the carrier's arm slot was armW/2 + 0.6 a side; now the board's own clearance, so the board can't turn in the carrier
+    const armCl = P.ringHold === 'clamp' ? (P.armCl != null ? P.armCl : P.boardCl) : P.clr + 0.2, armHalf = Math.asin(Math.min(0.95, (P.armW / 2 + armCl) / ri)), lw = P.lugW / 2 * D2R, tw = P.twist * D2R;
     const gaps = [{ a: 0, h: armHalf }]; if (P.usbMode === 'edge') gaps.push({ a: P.usbA * D2R, h: Math.asin(Math.min(0.95, (P.usbW / 2 + 1.5) / ri)) });
     const inGap = (a, m) => gaps.some(g => angD(a, g.a) < g.h + m), inArm = (a, m) => angD(a, 0) < armHalf + m;
     let lug = null; for (let f = 0; f < 120 && !lug; f++) { const th = [0, 1, 2].map(i => (f + 120 * i) * D2R); if (th.every(t => !inArm(t, lw + 4 * D2R) && !inArm(t + tw, lw + 4 * D2R))) lug = th; }
@@ -387,7 +388,7 @@ export function make(M) {
       return { hr0, hr1, hr2, cl, th: HK.th, zLip: (r) => J - P.hookLip - Math.max(0, r - hr1 - cl) * HK.th, zA, zB, zF, zFloor: zF - P.hookSag, ha: HK.ha, m: HK.m }; })() : null;
     // the carrier and the groove: heights and radii everything else reads
     const KR = clamp ? (() => { const lw0 = ri - rL, z0 = zL0 - lw0 * tA - 0.02, gR = P.tubeD / 2 + P.grooveCl, g0 = P.tubeR - gR, g1 = P.tubeR + gR, zMod = zb0 - P.modH;
-      return { z0, zF1: z0 + P.flangeT, zBr: zMod - P.antAir, gR, g0, g1, rF1: g1 - P.baseRingCl, zUp: J + P.press, yGap: P.armW / 2 + 0.6, zTrunc: P.tubeZ - gR, rW: P.rimIn }; })() : null;
+      return { z0, zF1: z0 + P.flangeT, zBr: zMod - P.antAir, gR, g0, g1, rF1: g1 - P.baseRingCl, zUp: J + P.press, yGap: P.armW / 2 + (P.armCl != null ? P.armCl : P.boardCl), zTrunc: P.tubeZ - gR, rW: P.rimIn }; })() : null;
     out.carrier = KR;
     out.latch = LT ? { rC0: LT.rC0, rC1: LT.rC1, rTip: LT.rTip, rS0: LT.rS0, zTop: LT.zTop, rIn: LT.rIn, at: LT.at, hr0: HK.hr0, hr2: HK.hr2, zFloor: HK.zFloor, tab0: P.tabR[0] } : null;
     out.keepout = { front: [Rc - P.cupWall - 0.3, R], back: [rL - 0.3, R] };
