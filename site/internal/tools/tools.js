@@ -25,7 +25,8 @@
 	var IMG = '/internal/tools/img/';
 	var API = '/internal/tools/api/state';
 
-	var DEFAULT_LOCATION = 'Isles Institute - Not Found';
+	var DEFAULT_LOCATION = 'Isles Institute';
+	var OLD_DEFAULT_LOCATION = 'Isles Institute - Not Found'; // may still be saved on some tools; shown as the new name
 	var CONDITIONS = ['Good', 'Worn', 'Needs service', 'Broken', 'Missing', 'Not assessed'];
 	var DEFAULT_CONDITION = CONDITIONS[0];
 
@@ -90,12 +91,13 @@
 		return Promise.resolve();
 	}
 	function notesOf(t) { var s = store.data[t.id]; return (s && s.notes) || []; }
-	function locOf(t) { var s = store.data[t.id]; return (s && s.location) || DEFAULT_LOCATION; }
+	function locName(l) { return !l || l === OLD_DEFAULT_LOCATION ? DEFAULT_LOCATION : l; }
+	function locOf(t) { var s = store.data[t.id]; return locName(s && s.location); }
 	function condOf(t) { var s = store.data[t.id]; return (s && s.condition) || DEFAULT_CONDITION; }
 	function allLocations() {
 		var set = {};
 		set[DEFAULT_LOCATION] = true;
-		for (var id in store.data) if (store.data[id].location) set[store.data[id].location] = true;
+		for (var id in store.data) if (store.data[id].location) set[locName(store.data[id].location)] = true;
 		return Object.keys(set).sort();
 	}
 
