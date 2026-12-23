@@ -19,13 +19,13 @@
 //    see wrangler.jsonc). Without the binding the page falls back to the browser's localStorage.
 //
 // Contact form:
-//  · delivery: SMTP straight to Google Workspace from the Worker (cloudflare:sockets), logged in as
-//    GMAIL_USER with an app password (secret GMAIL_APP_PASSWORD). No third-party mail service.
-//    (Cloudflare's own send_email binding is not an option: it needs Email Routing on the zone,
-//    which would replace the Google Workspace MX records.)
+//  · delivery: Cloudflare Email Sending through the send_email binding EMAIL — no password or API key.
+//    organisedmess.studio is onboarded for sending (records under cf-bounce.organisedmess.studio only, so the
+//    Google Workspace mail on the domain is untouched). It sends from CONTACT_FROM to CONTACT_TO, which must be a
+//    verified destination address in the account (free on any plan); Reply-To is the visitor.
+//    (Until December 2026 this was SMTP to Gmail with an app password; Google Workspace no longer allows those.)
 //  · spam: Turnstile (secret TURNSTILE_SECRET; site key in index.html), plus a honeypot field,
 //    a minimum fill time and a per-IP rate limit.
-import { connect } from 'cloudflare:sockets';
 import { internal as internalGate, escHtml } from './auth.js';
 
 const MAX = { name: 120, email: 200, org: 120, message: 4000 };
@@ -101,9 +101,9 @@ async function contact(request, env, url) {
 		if (!ok) return reply({ error: 'We couldn’t confirm you’re not a bot. Please try again, or write to hello@organisedmess.studio.' }, 400);
 	}
 
-	if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return reply({ error: 'The form isn’t connected yet — please write to hello@organisedmess.studio.' }, 503);
-	const to = env.CONTACT_TO || env.GMAIL_USER;
-	const from = `Organised Mess website <${env.GMAIL_USER}>`;   // Google only sends as the signed-in account
+	if (!env.EMAIL || !env.CONTACT_TO || !env.CONTACT_FROM) return reply({ error: 'The form isn’t connected yet — please write to hello@organisedmess.studio.' }, 503);
+	const to = env.CONTACT_TO;
+	const from = { email: env.CONTACT_FROM, name: 'Organised Mess website' };
 	const subject = `Website enquiry — ${name}${org ? ', ' + org : ''}`;
 	const text = [
 		`From: ${name}${org ? ' — ' + org : ''}`,
@@ -117,9 +117,9 @@ async function contact(request, env, url) {
 	].join('\n');
 
 	try {
-		await withTimeout(smtpSend(env, { from, to, replyTo: email, subject, text }), 20000);
+		await env.EMAIL.send({ from, to, replyTo: { email, name: name.slice(0, 120) || email }, subject, text });
 	} catch (e) {
-		console.error('contact: send failed', e && e.message);
+		console.error('contact: send failed', e && (e.code || ''), e && e.message);
 		return reply({ error: 'That didn’t send. Please try again, or write to hello@organisedmess.studio.' }, 502);
 	}
 	return reply({ ok: true }, 200);
@@ -148,64 +148,6 @@ async function allow(ip) {
 	} catch (e) { return true; }
 }
 
-/* ---- SMTP (implicit TLS on 465) — just enough of RFC 5321 to hand Google one message ---- */
-async function smtpSend(env, msg) {
-	const host = env.SMTP_HOST || 'smtp.gmail.com', port = Number(env.SMTP_PORT || 465);
-	const sock = connect({ hostname: host, port }, { secureTransport: env.SMTP_TLS === 'off' ? 'off' : 'on', allowHalfOpen: false });
-	const reader = sock.readable.getReader(), writer = sock.writable.getWriter();
-	const dec = new TextDecoder(), enc = new TextEncoder();
-	let buf = '';
-	// a reply is one or more "NNN-text" lines ending with "NNN text"
-	async function expect(code) {
-		for (;;) {
-			const m = /^(\d{3}) .*\r?\n/m.exec(buf);   // the last line of a reply has a space after the code
-			if (m) {
-				const end = m.index + m[0].length; const line = buf.slice(0, end); buf = buf.slice(end);
-				if (m[1] !== String(code)) throw new Error('smtp ' + m[0].trim().slice(0, 120));
-				return line;
-			}
-			const { value, done } = await reader.read();
-			if (done) throw new Error('smtp: connection closed');
-			buf += dec.decode(value, { stream: true });
-		}
-	}
-	const send = (s) => writer.write(enc.encode(s + '\r\n'));
-	try {
-		await expect(220);
-		await send('EHLO organisedmess.studio'); await expect(250);
-		await send('AUTH PLAIN ' + btoa('\0' + env.GMAIL_USER + '\0' + env.GMAIL_APP_PASSWORD)); await expect(235);
-		await send('MAIL FROM:<' + env.GMAIL_USER + '>'); await expect(250);
-		await send('RCPT TO:<' + addr(msg.to) + '>'); await expect(250);
-		await send('DATA'); await expect(354);
-		await send(mime(msg).replace(/\r\n\./g, '\r\n..') + '\r\n.'); await expect(250);
-		await send('QUIT'); await expect(221).catch(() => {});
-	} finally {
-		try { writer.releaseLock(); reader.releaseLock(); sock.close(); } catch (e) {}
-	}
-}
-function withTimeout(p, ms) {
-	return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('smtp: timed out')), ms))]);
-}
-// a plain-text MIME message; headers are encoded so nothing typed into the form can inject one
-function mime({ from, to, replyTo, subject, text }) {
-	const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
-	const word = (s) => '=?utf-8?B?' + b64(s) + '?=';
-	const body = b64(text).replace(/(.{76})/g, '$1\r\n');
-	return [
-		'From: ' + from,
-		'To: ' + to,
-		'Reply-To: ' + replyTo,
-		'Subject: ' + word(subject),
-		'Date: ' + new Date().toUTCString(),
-		'Message-ID: <' + crypto.randomUUID() + '@organisedmess.studio>',
-		'MIME-Version: 1.0',
-		'Content-Type: text/plain; charset=utf-8',
-		'Content-Transfer-Encoding: base64',
-		'',
-		body
-	].join('\r\n');
-}
-function addr(s) { const m = /<([^>]+)>/.exec(s); return m ? m[1] : s.trim(); }
 function json(body, status) {
 	return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

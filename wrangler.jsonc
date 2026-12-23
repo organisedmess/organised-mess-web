@@ -22,14 +22,18 @@
 		// so no file may be served straight from the asset cache. Public pages are passed on to the assets.
 		"run_worker_first": true
 	},
-	// outbound email: SMTP to Google Workspace from the Worker, as GMAIL_USER.
 	// Secrets, set in the dashboard (never here): AGENT_TOKEN (Claude's admin API token), INTERNAL_USER and
 	// INTERNAL_PASSWORD (first owner sign-in only; accounts live in TOOLS_KV), and for the contact form
-	// GMAIL_APP_PASSWORD and TURNSTILE_SECRET. Optional: INTERNAL_SECRET (extra entropy for the cookie key).
+	// TURNSTILE_SECRET. Optional: INTERNAL_SECRET (extra entropy for the cookie key).
 	"vars": {
-		"GMAIL_USER": "matthew@organisedmess.studio",
+		"CONTACT_FROM": "website@organisedmess.studio",
 		"CONTACT_TO": "matthew@organisedmess.studio"
 	},
+	// contact form mail: Cloudflare Email Sending (organisedmess.studio is onboarded). Locked to the one
+	// verified recipient, so the form can only ever write to the studio.
+	"send_email": [
+		{ "name": "EMAIL", "allowed_destination_addresses": ["matthew@organisedmess.studio"] }
+	],
 	// TOOLS_KV: /internal/tools locations, conditions and notes (worker.js → /internal/tools/api/state)
 	"kv_namespaces": [
 		{
