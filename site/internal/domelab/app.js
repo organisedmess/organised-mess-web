@@ -9,7 +9,7 @@ const $ = (s) => document.querySelector(s), D2R = Math.PI / 180;
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const BOARD_KEYS = ['R', 'armW', 'armLen', 'pcbT', 'stR', 'stA', 'stH', 'stD', 'pegR', 'pegA', 'pegHole', 'holL', 'holW', 'holH', 'holX', 'holY', 'holRot', 'modX', 'modY', 'modRot', 'modL', 'modW', 'modH', 'usbA', 'usbX', 'usbMode', 'usbW', 'usbH', 'usbD', 'touchX0', 'rings', 'ledW', 'ledH', 'armTop', 'backTall', 'outline', 'notch', 'antL', 'back', 'pockets', 'sub', 'joint', 'tipRound', 'holes', 'holeD', 'solder', 'solderA', 'ledgeGap', 'touchNear', 'coil'];
-const PAGE = { latchRev: 3, boardRev: 34, filament: { top: 'abs-gf/41100', ring: 'petg-translucent/32101', disc: 'abs-gf/41100', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null, tolAuto: true,
+const PAGE = { latchRev: 4, boardRev: 34, filament: { top: 'abs-gf/41100', ring: 'petg-translucent/32101', disc: 'abs-gf/41100', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null, tolAuto: true,
   print: { top: { n: 0.4, lw: 0.42, h: 0.1, shrink: null }, disc: { n: 0.4, lw: 0.42, h: 0.12, shrink: null }, base: { n: 0.8, lw: 0.82, h: 0.24, shrink: null }, cup: { n: 0.8, lw: 1.0, h: 0.24, shrink: null }, ring: { n: 0.4, lw: 0.42, h: 0.16, shrink: null } } };
 // Typical values (snap-fit guides and filament data sheets); print a test ring to confirm. shrink: XY %, Z about half.
 // strain: % a snap can stretch once; rep: % it can stretch over and over (opened often).
@@ -45,6 +45,7 @@ try {
   if (!(st.latchRev >= 2)) { drop(['latchRamp', 'latchBump', 'latchBite']); st.latchRev = 2; }
   // round 8's skirt (19–20 Dec): the rim bends in from r 89.3 on R35, so the top's latch moves in to r 98 and the disc's outer hooks to r 80.5
   if (!(st.latchRev >= 3)) { drop(['rimFlatFrom', 'rimFlatR', 'latchR', 'hookR']); st.latchRev = 3; }
+  if (!(st.latchRev >= 4)) { drop(['lockW', 'bayH', 'bayN']); st.latchRev = 4; }
   // board v23 and the carrier (17 Dec): no USB-C or screws, a coil in the floor, the oil ring in the base, the short-sweep base, the A2 dome,
   // and one turn of the latch disc holding everything inside. Saved settings keep the colours, print settings and dome curve.
   if (st.boardRev !== 23 && st.boardRev !== 33) { drop(BOARD_KEYS.concat(['found', 'massParts', 'ringHold', 'flat', 'bowlR', 'round', 'depthExtra', 'domeFinish', 'rimFlat'])); st.boardRev = 23; }
@@ -82,7 +83,7 @@ const SECTIONS = [
   ['Supports and layers', 'Modelled supports for the top (a skin of support material on a body of another filament, both on the bed) and a height for every layer of the top from its slope.', [['supA', 'Support where flatter than', '°', 1], ['supSkin', 'Support skin', 'mm', 0.1], ['vlhMin', 'Thinnest layer', 'mm', 0.01], ['vlhMax', 'Thickest layer', 'mm', 0.01], ['vlhCusp', 'Largest step left on the surface', 'mm', 0.01, 'Layer height × cos(slope): the depth of each ring, normal to the surface'], ['ovhA', 'Steepest overhang inside the base', '°', 1]],
     'sup', [['supXY', 'Body clear of the top\'s sides', 'mm', 0.1], ['supSlits', 'Pieces round the shoulder', '', 1], ['vlhStep', 'Most a layer may change', 'mm', 0.005]]],
   ['PC diffuser', 'Twists into the centre ring and clamps the board; nothing screws into the PC.', [['cupGap', 'LED to plate gap', 'mm', 0.5], ['cupT', 'Plate', 'mm', 0.1], ['cupWall', 'Wall', 'mm', 0.1], ['bayTwist', 'Twist to lock', '°', 1], ['springTravel', 'Spring travel', 'mm', 0.05, 'How far the ramp pushes the lugs into the spring bridges'], ['leafT', 'Spring bridge', 'mm', 0.05], ['clamp', 'Ramp squeeze (ramp option)', 'mm', 0.05]],
-    'cup', [['bayH', 'Lug depth', 'mm', 0.05], ['bayLugW', 'Lug width', '°', 1], ['leafSlot', 'Slot over the bridge', 'mm', 0.1], ['cupCl', 'Clearance in the bore (manual)', 'mm', 0.05], ['bayCl', 'Lug clearance (manual)', 'mm', 0.05]]],
+    'cup', [['bayH', 'Lug depth', 'mm', 0.05], ['bayN', 'Lugs', '', 1], ['bayLugW', 'Lug width', '°', 1], ['leafSlot', 'Slot over the bridge', 'mm', 0.1], ['cupCl', 'Clearance in the bore (manual)', 'mm', 0.05], ['bayCl', 'Lug clearance (manual)', 'mm', 0.05]]],
   ['USB-C', '', [['usbX', 'Position along the arm', 'mm', 0.5], ['usbA', 'Angle (circle-edge option)', '°', 1], ['plugW', 'Plug notch width', 'mm', 0.5], ['plugH', 'Plug notch height', 'mm', 0.5]], 'usb'],
 ];
 function panelHTML() {
