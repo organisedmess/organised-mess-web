@@ -125,12 +125,11 @@ export const DEFAULTS = {
   // sparse, so only the skin's layers change filament); the skin also wraps the body's sides for bSupSide wherever it comes near the base
   // (within bSupXY + bSupSide), so no ABS-GF faces the base across an air gap; built in bSupDz steps (the print's 0.04 mm
   // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
-  // 25 Dec 2026, after the first full base failed: the arm's support was a loose 0.44 mm ABS-GF sheet under 1.5 mm of Support for ABS, and
-  // came off the bed. Now: the arm's support is Support for ABS from the bed up; a foot (bSupFoot thick, in the oil groove's mouth) ties
-  // it to the seat's support, and small tabs at the bed tie its edges to the base (bSupTabs apart). bSupPins (off: nobody can reach them with a blade) welded the carrier seat's
-  // tip to its support, since that whole inner wall stands on the support until the groove closes 19 mm up. bSupSide 0: no sleeve (it
-  // put a filament change on nearly every layer); the ABS-GF body keeps bSupBodyXY from the base instead.
-  bSupLocks: true, bSupFoot: 0.36, bSupTabs: 8, bSupPins: 0, bSupLockTabs: 'both', bSupGrip: true, bSupBodyXY: 0.7, bSupMin: 4,
+  // 25 Dec 2026, after the first full base failed (the arm's support came off the bed, the seat's ring broke off): every support is
+  // Support for ABS. A plate at the bed (bSupFoot thick, out to bSupPlateR) joins the middle block, the seat's ring and the arm's support
+  // into one piece, and a solid buttress in the oil groove braces the ring's thin edge. Tabs (bSupTabs, bSupLockTabs) and seat pins
+  // (bSupPins) tie supports to the base itself: off, they have to be trimmed. bSupSide 0: no sleeve needed.
+  bSupLocks: true, bSupFoot: 1.6, bSupPlateR: 58, bSupTabs: 0, bSupPins: 0, bSupLockTabs: 'none', bSupGrip: true, bSupBodyXY: 0.35, bSupMin: 4,
   // print the base with circular (concentric) infill and the ARACHNE wall generator: with Classic, the fixed-width rings from the rim and
   // those wrapped round the lock slots don't meet and leave slits in the joint face at about r 115 (first full base, 25 Dec 2026)
   baseSup: true, bSupTop: 0.15, bSupSide: 0, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
@@ -776,12 +775,15 @@ export function make(M) {
         const fT = P.bSupFoot, xy = P.bSupXY + 0.08, bl = (h) => k(base.slice(J - h)), low = k(k(CS.union([bl(0.02), bl(fT + 0.05), bl(fT + 0.2)])).offset(xy, 'Round', 2, 32));
         const armT = J - (zb0 - (P.armSink || 0)) - gT * dz; // print height of the arm support's top
         // foot: ABS-GF, from the seat's support out to just short of the groove's outer wall
-        const foot = k(k(k(circ(KR.g1 - xy).subtract(circ(rS0 + 0.5))).intersect(k(k(CS.square([80, P.armW + 8])).translate(0, -P.armW / 2 - 4)))).subtract(low)), footS = ext(foot, J - fT, J);
+        const w2 = P.armW / 2 + P.clr - xy, rP = P.bSupPlateR;
+        // the arm's support runs in at full height to the buttress
+        const lap = k(k(k(CS.square([KR.g1 + 6 - 55, 2 * w2])).translate(55, -w2)).subtract(low));
+        const plate = k(k(k(circ(rP).subtract(circ(31))).subtract(lap)).subtract(low));
+        // buttress: solid, against the outside of the seat's ring, up to the ring's own top
+        const hT = J - KR.z0 + 0.3 - gT * dz, rb = KR.g0 - 0.15, but = k(k(new CS([[[rb, J - fT], [56, J - fT], [53.4, J - hT], [rb, J - hT]]], 'NonZero')).revolve(SEG));
         // (whole-mesh booleans here are few on purpose, and each old mesh is freed: the engine has little memory left)
-        { const b0 = body; body = k(b0.add(footS)); del(b0); }
-        // lap: the arm's support runs on over the foot, to 2 mm from the seat's support
-        const w2 = P.armW / 2 + P.clr - xy, lap = k(k(k(CS.square([KR.g1 + 6 - rS1 - 2, 2 * w2])).translate(rS1 + 2, -w2)).subtract(low));
-        const tabs = [k(ext(lap, J - armT, J).subtract(footS))], th = 0.48; // 8 layers: the first can be drawn in by the slicer's elephant-foot setting, the 7 above still weld
+        { const b0 = body; body = k(b0.add(ext(plate, J - fT, J))); del(b0); }
+        const tabs = [k(ext(lap, J - armT, J).add(but))], th = 0.48; // 8 layers: the first can be drawn in by the slicer's elephant-foot setting, the 7 above still weld
         if (P.bSupTabs > 0) {
           const x0 = KR.g1 + 6, x1 = P.R + P.armLen - 10, m = Math.max(2, Math.round((x1 - x0) / P.bSupTabs) + 1);
           for (let i = 0; i < m; i++) [-1, 1].forEach((q) => tabs.push(box(3, 1.6, th, x0 + (x1 - x0) * i / (m - 1), q * (w2 + 0.2), J - th)));
@@ -801,7 +803,7 @@ export function make(M) {
         }
         const zT = zL0; let np = 0; // the seat's tip (r rimIn), where the inner wall starts
         for (let i = 0; i < (P.bSupPins || 0); i++) { const a = (i + 0.5) * 360 / P.bSupPins; tabs.push(k(box(0.9, 2.2, 0.5, KR.rW + 0.35, 0, zT - 0.1)).rotate(0, 0, a)); np++; }
-        { const s0 = skin, t1 = k(U(tabs.slice(1)).subtract(base)), t2 = k(k(U([tabs[0], t1])).subtract(footS)); skin = k(s0.add(t2)); del(s0); }
+        { const s0 = skin, t1 = tabs.length > 1 ? k(U(tabs.slice(1)).subtract(base)) : null, t2 = tabs.length > 1 ? k(U([tabs[0], t1])) : tabs[0]; skin = k(s0.add(t2)); del(s0); }
         out.num.bSupHold = { foot: fT, armT, tabs: tabs.length - 1 - np - nl, lockTabs: nl, pins: np };
       }
       out.bSup = { skin, body, zones: info, gap: { top: gT * dz, bot: gB * dz, xy: P.bSupXY, skin: nS * dz, dz } };
@@ -809,7 +811,7 @@ export function make(M) {
       { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
         const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
         if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
-        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column${P.bSupSide > 0 ? `, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides,` : ''} is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF (the arm's is Support for ABS from the bed up).${out.num.bSupHold ? ` Held down by a ${P.bSupFoot} mm foot in the oil groove, ${out.num.bSupHold.tabs} tabs round the arm, ${out.num.bSupHold.lockTabs} in the lock slots${out.num.bSupHold.pins ? ` and ${out.num.bSupHold.pins} pins at the carrier seat` : ''}, all at the joint face: cut them after printing.` : ''} Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column${P.bSupSide > 0 ? `, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides,` : ''} is a solid skin in Support for ABS; the rest is a sparse body, also Support for ABS.${out.num.bSupHold ? ` A ${P.bSupFoot} mm plate at the bed joins the middle, the seat's ring and the arm's support into one piece; pull it straight out by the grip bar.${out.num.bSupHold.tabs + out.num.bSupHold.lockTabs ? ' Cut the tabs at the joint face first.' : ''}` : ''} Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
     }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
