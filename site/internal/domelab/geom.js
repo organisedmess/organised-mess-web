@@ -127,10 +127,10 @@ export const DEFAULTS = {
   // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
   // 25 Dec 2026, after the first full base failed: the arm's support was a loose 0.44 mm ABS-GF sheet under 1.5 mm of Support for ABS, and
   // came off the bed. Now: the arm's support is Support for ABS from the bed up; a foot (bSupFoot thick, in the oil groove's mouth) ties
-  // it to the seat's support, and small tabs at the bed tie its edges to the base (bSupTabs apart). bSupPins welds the carrier seat's
+  // it to the seat's support, and small tabs at the bed tie its edges to the base (bSupTabs apart). bSupPins (off: nobody can reach them with a blade) welded the carrier seat's
   // tip to its support, since that whole inner wall stands on the support until the groove closes 19 mm up. bSupSide 0: no sleeve (it
   // put a filament change on nearly every layer); the ABS-GF body keeps bSupBodyXY from the base instead.
-  bSupLocks: true, bSupFoot: 0.36, bSupTabs: 8, bSupPins: 8, bSupBodyXY: 0.7, bSupMin: 4,
+  bSupLocks: true, bSupFoot: 0.36, bSupTabs: 8, bSupPins: 0, bSupLockTabs: 'both', bSupGrip: true, bSupBodyXY: 0.7, bSupMin: 4,
   // print the base with circular (concentric) infill and the ARACHNE wall generator: with Classic, the fixed-width rings from the rim and
   // those wrapped round the lock slots don't meet and leave slits in the joint face at about r 115 (first full base, 25 Dec 2026)
   baseSup: true, bSupTop: 0.15, bSupSide: 0, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
@@ -718,7 +718,7 @@ export function make(M) {
         { name: 'carrier seat', cs: k(circ(rS1).subtract(circ(rS0))), h: J - KR.z0 + 1.5 },
         // the cell's hollow: the coil pocket's floor, the bowl's flat floor round it (out to r bSupBowlR, where the inside steepens past
         // about 35°) and the ends of the holder's pocket (a 24 mm ceiling under the holder; the pocket flares, so the zone reaches 6 mm past the holder)
-        { name: 'cell hollow (coil pocket, bowl floor, holder pocket ends)', cs: k(CS.union([coilCS, circ(P.bSupBowlR), off(k(k(k(CS.square([P.holL + 2, P.holW + 2], true)).rotate(P.holRot)).translate(P.holX, P.holY)), 6)])), h: J - (zb + P.coil.floor) + 1 },
+        { name: 'cell hollow (coil pocket, bowl floor, holder pocket ends)', cs: k(CS.union([coilCS, circ(P.bSupBowlR), off(k(k(k(CS.square([P.holL + 2, P.holW + 2], true)).rotate(P.holRot)).translate(P.holX, P.holY)), 6)])), h: J - (zb + P.coil.floor) + 1, grip: true },
         { name: 'arm, ESP32 and small-part pockets', cs: k(k(CS.union([off(bo, 1), modCS])).subtract(circ(rS1))), h: J - (zb0 - P.modH - 0.4) + 1, mono: true },
       ];
       // the lock slots and the tab's pocket (25 Dec 2026, Matthew): a straight column in each, only as wide as its opening on the joint
@@ -731,6 +731,12 @@ export function make(M) {
       const skins = [], bodies = [], info = [];
       // temporaries are freed as we go (the cell's hollow alone is ~800 layers)
       const del = (o) => { if (o) try { o.delete(); } catch (e) {} };
+      // the grip (as the dome's): two pockets in the middle block's underside with a bar between them, and a tunnel through the bar, so it
+      // can be pinched, or pulled with a finger or a tool through it. Roofs at 45 degrees in 0.2 mm steps, so they print on their own.
+      // Cut layer by layer: cutting the finished body runs the engine out of memory.
+      const gripAt = (h) => { const hs = Math.floor(h / 0.2 + 1e-6) * 0.2, R = [], rect = (x0, x1, y) => R.push(k(k(CS.square([x1 - x0, 2 * y])).translate(x0, -y)));
+        const e = Math.max(0, hs - 8); if (e < 10) { rect(6 + e, 26 - e, 16); rect(-26 + e, -6 - e, 16); }
+        const t = Math.max(0, hs - 8); if (hs >= 5 - 1e-6 && t < 6) rect(-7 - e, 7 + e, 6 - t); return R.length ? k(CS.union(R)) : null; };
       zones.forEach((Z) => {
         const n = Math.ceil(Z.h / dz), clip = k(base.intersect(ext(off(Z.cs, 2), J - Z.h - 2, J + 1))), s = [];
         for (let i = 0; i < n + gT + 2; i++) { const sl0 = clip.slice(J - (i + 0.5) * dz); s.push(sl0.simplify(0.02)); sl0.delete(); }
@@ -751,7 +757,7 @@ export function make(M) {
           if (!up) { sk.push(c); bd.push(null); continue; } const b0 = c.intersect(up), sc0 = c.subtract(up), w = Wl[i];
           // the side sleeve joins the skin and comes out of the body
           // drop slivers the sleeve can leave (an opening by 0.1 mm), so no zero-thickness flap of the body reaches the base
-          const cut = w || Nl[i], b1 = cut ? b0.subtract(cut) : b0, b2 = cut ? b1.offset(-0.1, 'Miter') : null, b = cut ? b2.offset(0.1, 'Miter') : b1, sc = w ? CS.union([sc0, w]) : sc0; if (cut) { [b0, b1, b2].forEach(del); if (w) del(sc0); }
+          const cut = w || Nl[i], b1 = cut ? b0.subtract(cut) : b0, b2 = cut ? b1.offset(-0.1, 'Miter') : null, b9 = cut ? b2.offset(0.1, 'Miter') : b1, gr = P.bSupGrip && Z.grip ? gripAt((i + 0.5) * dz) : null, b = gr ? b9.subtract(gr) : b9, zz = gr ? del(b9) : 0, sc = w ? CS.union([sc0, w]) : sc0; if (cut) { [b0, b1, b2].forEach(del); if (w) del(sc0); }
           // flakes of skin (pieces under bSupMin mm² in a layer) support nothing and each cost filament changes: drop them
           let sk1 = sc; if (P.bSupMin > 0 && !sc.isEmpty()) { const q = sc.decompose(); if (q.some((m) => m.area() < P.bSupMin)) { const big = q.filter((m) => m.area() >= P.bSupMin); sk1 = CS.union([CS.square([0, 0]), ...big]); } q.forEach(del); }
           if (sk1.isEmpty()) { del(sk1); sk.push(null); } else sk.push(sk1); if (sk1 !== sc) del(sc); if (b.isEmpty() || b.area() < 0.05) { del(b); bd.push(null); } else bd.push(b); }
@@ -770,12 +776,12 @@ export function make(M) {
         const fT = P.bSupFoot, xy = P.bSupXY + 0.08, bl = (h) => k(base.slice(J - h)), low = k(k(CS.union([bl(0.02), bl(fT + 0.05), bl(fT + 0.2)])).offset(xy, 'Round', 2, 32));
         const armT = J - (zb0 - (P.armSink || 0)) - gT * dz; // print height of the arm support's top
         // foot: ABS-GF, from the seat's support out to just short of the groove's outer wall
-        const foot = k(k(circ(KR.g1 - xy).subtract(circ(rS0 + 0.5))).subtract(low)), footS = ext(foot, J - fT, J);
-        body = k(k(body.subtract(ext(circ(KR.g1 - xy), J - fT, J + 1)).add(k(body.intersect(ext(circ(KR.g1 - xy), J - fT, J))))).add(footS));
+        const foot = k(k(k(circ(KR.g1 - xy).subtract(circ(rS0 + 0.5))).intersect(k(k(CS.square([80, P.armW + 8])).translate(0, -P.armW / 2 - 4)))).subtract(low)), footS = ext(foot, J - fT, J);
+        // (whole-mesh booleans here are few on purpose, and each old mesh is freed: the engine has little memory left)
+        { const b0 = body; body = k(b0.add(footS)); del(b0); }
         // lap: the arm's support runs on over the foot, to 2 mm from the seat's support
         const w2 = P.armW / 2 + P.clr - xy, lap = k(k(k(CS.square([KR.g1 + 6 - rS1 - 2, 2 * w2])).translate(rS1 + 2, -w2)).subtract(low));
-        skin = k(skin.add(ext(lap, J - armT, J)).subtract(footS));
-        const tabs = [], th = 0.48; // 8 layers: the first can be drawn in by the slicer's elephant-foot setting, the 7 above still weld
+        const tabs = [k(ext(lap, J - armT, J).subtract(footS))], th = 0.48; // 8 layers: the first can be drawn in by the slicer's elephant-foot setting, the 7 above still weld
         if (P.bSupTabs > 0) {
           const x0 = KR.g1 + 6, x1 = P.R + P.armLen - 10, m = Math.max(2, Math.round((x1 - x0) / P.bSupTabs) + 1);
           for (let i = 0; i < m; i++) [-1, 1].forEach((q) => tabs.push(box(3, 1.6, th, x0 + (x1 - x0) * i / (m - 1), q * (w2 + 0.2), J - th)));
@@ -783,8 +789,8 @@ export function make(M) {
         }
         // the lock slots' columns: tabs along both sides and at the slot's open end, never at the stop
         let nl = 0;
-        if (disc && P.bSupLocks) {
-          [HK, HK2].filter(Boolean).forEach((H) => LT.at.forEach((t) => { const ri2 = H.hr0 - H.cl, tw2 = P.hookTwist * D2R, a0 = t - H.ha / 2, a1 = t + tw2 + H.ha / 2 + H.m;
+        if (disc && P.bSupLocks && P.bSupLockTabs !== 'none') {
+          (P.bSupLockTabs === 'outer' ? [HK] : [HK, HK2]).filter(Boolean).forEach((H) => LT.at.forEach((t) => { const ri2 = H.hr0 - H.cl, tw2 = P.hookTwist * D2R, a0 = t - H.ha / 2, a1 = t + tw2 + H.ha / 2 + H.m;
 // every 8 mm or so, inner and outer side in turn (thin strips tip over sideways if only one side holds them)
             const nt = Math.round((a1 - a0) * ri2 / 8), aO = t + tw2 - H.ha / 2 - H.m;
             for (let i = 0; i < nt; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / nt, out2 = i % 2; if (out2 && Math.abs(a - aO) < 2 / ri2) continue;
@@ -795,15 +801,15 @@ export function make(M) {
         }
         const zT = zL0; let np = 0; // the seat's tip (r rimIn), where the inner wall starts
         for (let i = 0; i < (P.bSupPins || 0); i++) { const a = (i + 0.5) * 360 / P.bSupPins; tabs.push(k(box(0.9, 2.2, 0.5, KR.rW + 0.35, 0, zT - 0.1)).rotate(0, 0, a)); np++; }
-        if (tabs.length) skin = k(skin.add(k(U(tabs).subtract(base))));
-        out.num.bSupHold = { foot: fT, armT, tabs: tabs.length - np - nl, lockTabs: nl, pins: np };
+        { const s0 = skin, t1 = k(U(tabs.slice(1)).subtract(base)), t2 = k(k(U([tabs[0], t1])).subtract(footS)); skin = k(s0.add(t2)); del(s0); }
+        out.num.bSupHold = { foot: fT, armT, tabs: tabs.length - 1 - np - nl, lockTabs: nl, pins: np };
       }
       out.bSup = { skin, body, zones: info, gap: { top: gT * dz, bot: gB * dz, xy: P.bSupXY, skin: nS * dz, dz } };
      
       { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
         const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
         if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
-        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column${P.bSupSide > 0 ? `, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides,` : ''} is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF (the arm's is Support for ABS from the bed up).${out.num.bSupHold ? ` Held down by a ${P.bSupFoot} mm foot in the oil groove, ${out.num.bSupHold.tabs} tabs round the arm, ${out.num.bSupHold.lockTabs} in the lock slots and ${out.num.bSupHold.pins} pins at the carrier seat: break them off after printing.` : ''} Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column${P.bSupSide > 0 ? `, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides,` : ''} is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF (the arm's is Support for ABS from the bed up).${out.num.bSupHold ? ` Held down by a ${P.bSupFoot} mm foot in the oil groove, ${out.num.bSupHold.tabs} tabs round the arm, ${out.num.bSupHold.lockTabs} in the lock slots${out.num.bSupHold.pins ? ` and ${out.num.bSupHold.pins} pins at the carrier seat` : ''}, all at the joint face: cut them after printing.` : ''} Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
     }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
