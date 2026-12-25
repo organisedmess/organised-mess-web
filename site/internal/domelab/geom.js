@@ -130,7 +130,7 @@ export const DEFAULTS = {
   // it to the seat's support, and small tabs at the bed tie its edges to the base (bSupTabs apart). bSupPins welds the carrier seat's
   // tip to its support, since that whole inner wall stands on the support until the groove closes 19 mm up. bSupSide 0: no sleeve (it
   // put a filament change on nearly every layer); the ABS-GF body keeps bSupBodyXY from the base instead.
-  bSupLocks: true, bSupFoot: 0.36, bSupTabs: 12, bSupPins: 8, bSupBodyXY: 0.7, bSupMin: 4,
+  bSupLocks: true, bSupFoot: 0.36, bSupTabs: 8, bSupPins: 8, bSupBodyXY: 0.7, bSupMin: 4,
   // print the base with circular (concentric) infill and the ARACHNE wall generator: with Classic, the fixed-width rings from the rim and
   // those wrapped round the lock slots don't meet and leave slits in the joint face at about r 115 (first full base, 25 Dec 2026)
   baseSup: true, bSupTop: 0.15, bSupSide: 0, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
@@ -775,17 +775,21 @@ export function make(M) {
         // lap: the arm's support runs on over the foot, to 2 mm from the seat's support
         const w2 = P.armW / 2 + P.clr - xy, lap = k(k(k(CS.square([KR.g1 + 6 - rS1 - 2, 2 * w2])).translate(rS1 + 2, -w2)).subtract(low));
         skin = k(skin.add(ext(lap, J - armT, J)).subtract(footS));
-        const tabs = [], th = fT;
+        const tabs = [], th = 0.48; // 8 layers: the first can be drawn in by the slicer's elephant-foot setting, the 7 above still weld
         if (P.bSupTabs > 0) {
           const x0 = KR.g1 + 6, x1 = P.R + P.armLen - 10, m = Math.max(2, Math.round((x1 - x0) / P.bSupTabs) + 1);
           for (let i = 0; i < m; i++) [-1, 1].forEach((q) => tabs.push(box(3, 1.6, th, x0 + (x1 - x0) * i / (m - 1), q * (w2 + 0.2), J - th)));
           [-5, 5].forEach((y) => tabs.push(box(1.6, 3, th, P.R + P.armLen + P.clr - xy + 0.2, y, J - th)));
         }
-        // the lock slots' columns: tabs on the hooks' inner side and at the slot's open end, never at the stop
+        // the lock slots' columns: tabs along both sides and at the slot's open end, never at the stop
         let nl = 0;
         if (disc && P.bSupLocks) {
           [HK, HK2].filter(Boolean).forEach((H) => LT.at.forEach((t) => { const ri2 = H.hr0 - H.cl, tw2 = P.hookTwist * D2R, a0 = t - H.ha / 2, a1 = t + tw2 + H.ha / 2 + H.m;
-            [0.25, 0.75].forEach((u) => { const a = a0 + (a1 - a0) * u; tabs.push(sector(a - 1 / ri2, a + 1 / ri2, ri2 - 0.1, ri2 + xy + 0.1, J - th, J)); nl++; });
+// every 8 mm or so, inner and outer side in turn (thin strips tip over sideways if only one side holds them)
+            const nt = Math.round((a1 - a0) * ri2 / 8), aO = t + tw2 - H.ha / 2 - H.m;
+            for (let i = 0; i < nt; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / nt, out2 = i % 2; if (out2 && Math.abs(a - aO) < 2 / ri2) continue;
+              const rw = out2 ? (a > aO ? H.hr2 : H.hr1) + H.cl : ri2;
+              tabs.push(out2 ? sector(a - 1 / rw, a + 1 / rw, rw - xy - 0.1, rw + 0.1, J - th, J) : sector(a - 1 / rw, a + 1 / rw, rw - 0.1, rw + xy + 0.1, J - th, J)); nl++; }
             tabs.push(sector(a1 - (xy + 0.1) / ri2, a1 + 0.1 / ri2, ri2 + 1, ri2 + 3, J - th, J)); nl++; }));
           const c2 = P.tabPocketCl != null ? P.tabPocketCl : P.tabCl, r0 = P.tabR[0] - c2; tabs.push(sector(HK.nubA - 0.6 / r0, HK.nubA + 0.6 / r0, r0 - 0.1, r0 + xy + 0.1, J - th, J)); nl++;
         }
