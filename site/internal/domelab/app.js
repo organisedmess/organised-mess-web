@@ -9,7 +9,7 @@ const $ = (s) => document.querySelector(s), D2R = Math.PI / 180;
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const BOARD_KEYS = ['R', 'armW', 'armLen', 'pcbT', 'stR', 'stA', 'stH', 'stD', 'pegR', 'pegA', 'pegHole', 'holL', 'holW', 'holH', 'holX', 'holY', 'holRot', 'modX', 'modY', 'modRot', 'modL', 'modW', 'modH', 'usbA', 'usbX', 'usbMode', 'usbW', 'usbH', 'usbD', 'touchX0', 'rings', 'ledW', 'ledH', 'armTop', 'backTall', 'outline', 'notch', 'antL', 'back', 'pockets', 'sub', 'joint', 'tipRound', 'holes', 'holeD', 'solder', 'solderA', 'ledgeGap', 'touchNear', 'coil'];
-const PAGE = { latchRev: 4, boardRev: 34, filament: { top: 'abs-gf/41100', ring: 'petg-translucent/32101', disc: 'abs-gf/41100', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null, tolAuto: true,
+const PAGE = { latchRev: 5, boardRev: 34, filament: { top: 'abs-gf/41100', ring: 'petg-translucent/32101', disc: 'abs-gf/41100', base: 'abs-gf/41101', cup: 'pc-filament/60103' }, light: '#ff8a3d', bright: 0.8, found: null, tolAuto: true,
   print: { top: { n: 0.4, lw: 0.42, h: 0.1, shrink: null }, disc: { n: 0.4, lw: 0.42, h: 0.12, shrink: null }, base: { n: 0.4, lw: 0.42, h: 0.04, shrink: null }, cup: { n: 0.8, lw: 1.0, h: 0.24, shrink: null }, ring: { n: 0.4, lw: 0.42, h: 0.16, shrink: null } } };
 // Typical values (snap-fit guides and filament data sheets); print a test ring to confirm. shrink: XY %, Z about half.
 // strain: % a snap can stretch once; rep: % it can stretch over and over (opened often).
@@ -48,6 +48,7 @@ try {
   // 21 Dec, after the v33 lock test: deeper hooks, a deeper and tighter tab pocket, the base closed round the antenna, a deeper arm
   // pocket, modelled base supports, and the base on the 0.4 mm nozzle at 0.04 mm layers like the top
   if (!(st.latchRev >= 4)) { drop(['hookBite', 'hookLip', 'hookFoot', 'tabPocketD', 'tabPocketCl', 'antCut', 'armSink', 'armSinkR', 'bSupTop', 'baseEdge', 'edgeR']); if (st.print) delete st.print.base; st.latchRev = 4; }
+  if (!(st.latchRev >= 5)) { drop(['bSupSide']); st.latchRev = 5; } // 25 Dec: no Support for ABS sleeve round the base's support body
   // board v23 and the carrier (17 Dec): no USB-C or screws, a coil in the floor, the oil ring in the base, the short-sweep base, the A2 dome,
   // and one turn of the latch disc holding everything inside. Saved settings keep the colours, print settings and dome curve.
   if (st.boardRev !== 23 && st.boardRev !== 33) { drop(BOARD_KEYS.concat(['found', 'massParts', 'ringHold', 'flat', 'bowlR', 'round', 'depthExtra', 'domeFinish', 'rimFlat'])); st.boardRev = 23; }

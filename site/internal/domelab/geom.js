@@ -125,7 +125,15 @@ export const DEFAULTS = {
   // sparse, so only the skin's layers change filament); the skin also wraps the body's sides for bSupSide wherever it comes near the base
   // (within bSupXY + bSupSide), so no ABS-GF faces the base across an air gap; built in bSupDz steps (the print's 0.04 mm
   // layers, so the gaps are whole layers); outlines simplified to 0.08 mm so the meshes stay small enough for the page's export
-  baseSup: true, bSupTop: 0.15, bSupSide: 0.8, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
+  // 25 Dec 2026, after the first full base failed: the arm's support was a loose 0.44 mm ABS-GF sheet under 1.5 mm of Support for ABS, and
+  // came off the bed. Now: the arm's support is Support for ABS from the bed up; a foot (bSupFoot thick, in the oil groove's mouth) ties
+  // it to the seat's support, and small tabs at the bed tie its edges to the base (bSupTabs apart). bSupPins welds the carrier seat's
+  // tip to its support, since that whole inner wall stands on the support until the groove closes 19 mm up. bSupSide 0: no sleeve (it
+  // put a filament change on nearly every layer); the ABS-GF body keeps bSupBodyXY from the base instead.
+  bSupFoot: 0.36, bSupTabs: 12, bSupPins: 8, bSupBodyXY: 0.7, bSupMin: 4,
+  // print the base with circular (concentric) infill and the ARACHNE wall generator: with Classic, the fixed-width rings from the rim and
+  // those wrapped round the lock slots don't meet and leave slits in the joint face at about r 115 (first full base, 25 Dec 2026)
+  baseSup: true, bSupTop: 0.15, bSupSide: 0, bSupXY: 0.35, bSupBot: 0.16, bSupSkin: 1.5, bSupDz: 0.04, bSupBowlR: 32,
   press: 0.6, rimIn: 47.9, flangeT: 2.0, flangeGap: 0.4, antAir: 1.3, upR: [54.6, 57.0], hook2R: 70.6, hook2Foot: 1.2, hook2Lead: 6, hook2Dz: 0.5,
   ringHold: 'clamp', fingerT: 1.0, snapB: 0.55, collarW: 1.8, baseRingCl: 0.3, roofCl: 0.2,
   // 13 Dec 2026: the snapped ring used to float (0.34 mm sideways, 0.4 mm up and down), carrying the board and diffuser with it.
@@ -711,7 +719,7 @@ export function make(M) {
         // the cell's hollow: the coil pocket's floor, the bowl's flat floor round it (out to r bSupBowlR, where the inside steepens past
         // about 35°) and the ends of the holder's pocket (a 24 mm ceiling under the holder; the pocket flares, so the zone reaches 6 mm past the holder)
         { name: 'cell hollow (coil pocket, bowl floor, holder pocket ends)', cs: k(CS.union([coilCS, circ(P.bSupBowlR), off(k(k(k(CS.square([P.holL + 2, P.holW + 2], true)).rotate(P.holRot)).translate(P.holX, P.holY)), 6)])), h: J - (zb + P.coil.floor) + 1 },
-        { name: 'arm, ESP32 and small-part pockets', cs: k(k(CS.union([off(bo, 1), modCS])).subtract(circ(rS1))), h: J - (zb0 - P.modH - 0.4) + 1 },
+        { name: 'arm, ESP32 and small-part pockets', cs: k(k(CS.union([off(bo, 1), modCS])).subtract(circ(rS1))), h: J - (zb0 - P.modH - 0.4) + 1, mono: true },
       ];
       const same = (a, b) => { if (!a || !b) return a === b; if (Math.abs(a.area() - b.area()) > 1e-3) return false; const A = a.bounds(), B2 = b.bounds(); return ['min', 'max'].every((q) => Math.abs(A[q][0] - B2[q][0]) < 1e-3 && Math.abs(A[q][1] - B2[q][1]) < 1e-3); };
       const stack = (L) => { const o = []; let i = 0; while (i < L.length) { if (!L[i] || L[i].isEmpty()) { i++; continue; } let j = i; while (j + 1 < L.length && same(L[j + 1], L[i])) j++; o.push(ext(L[i], J - (j + 1) * dz, J - i * dz)); i = j + 1; } return o; };
@@ -721,7 +729,7 @@ export function make(M) {
       zones.forEach((Z) => {
         const n = Math.ceil(Z.h / dz), clip = k(base.intersect(ext(off(Z.cs, 2), J - Z.h - 2, J + 1))), s = [];
         for (let i = 0; i < n + gT + 2; i++) { const sl0 = clip.slice(J - (i + 0.5) * dz); s.push(sl0.simplify(0.02)); sl0.delete(); }
-        const Sl = new Array(n).fill(null), Wl = new Array(n).fill(null); let acc = null;
+        const Sl = new Array(n).fill(null), Wl = new Array(n).fill(null), Nl = new Array(n).fill(null); let acc = null;
         for (let i = n - 1; i >= 0; i--) {
           const j = i + gT + 1;
           if (j < s.length && !s[j].isEmpty()) { const a2 = acc ? CS.union([acc, s[j]]) : CS.union([s[j]]); del(acc); acc = a2; }
@@ -729,33 +737,56 @@ export function make(M) {
           const near = CS.union(s.slice(Math.max(0, i - gB), Math.min(s.length, i + gT + 1))), nearO = near.offset(P.bSupXY + 0.08, 'Round', 2, 32); // + the 0.08 the outline may move when simplified below
           const c0 = Z.cs.intersect(acc), c1 = c0.subtract(nearO), c = c1.simplify(0.08);
           [c0, c1].forEach(del);
-          if (c.isEmpty() || c.area() < 0.05) del(c); else { Sl[i] = c; if (P.bSupSide > 0) { const wO = near.offset(P.bSupXY + 0.08 + P.bSupSide, 'Round', 2, 32), w = c.intersect(wO); del(wO); if (w.isEmpty()) del(w); else Wl[i] = w; } }
+          if (c.isEmpty() || c.area() < 0.05) del(c); else { Sl[i] = c; if (P.bSupSide > 0) { const wO = near.offset(P.bSupXY + 0.08 + P.bSupSide, 'Round', 2, 32), w = c.intersect(wO); del(wO); if (w.isEmpty()) del(w); else Wl[i] = w; } else if (P.bSupBodyXY > P.bSupXY && !Z.mono) Nl[i] = near.offset(P.bSupBodyXY + 0.08, 'Round', 2, 32); }
           [near, nearO].forEach(del);
         }
         del(acc); s.forEach(del);
         const sk = [], bd = [];
-        for (let i = 0; i < n; i++) { const c = Sl[i]; if (!c) { sk.push(null); bd.push(null); continue; } const up = Sl[i + nS];
+        for (let i = 0; i < n; i++) { const c = Sl[i]; if (!c) { sk.push(null); bd.push(null); continue; } const up = Z.mono ? null : Sl[i + nS];
           if (!up) { sk.push(c); bd.push(null); continue; } const b0 = c.intersect(up), sc0 = c.subtract(up), w = Wl[i];
           // the side sleeve joins the skin and comes out of the body
           // drop slivers the sleeve can leave (an opening by 0.1 mm), so no zero-thickness flap of the body reaches the base
-          const b1 = w ? b0.subtract(w) : b0, b2 = w ? b1.offset(-0.1, 'Miter') : null, b = w ? b2.offset(0.1, 'Miter') : b1, sc = w ? CS.union([sc0, w]) : sc0; if (w) { [b0, sc0, b1, b2].forEach(del); }
-          if (sc.isEmpty()) { del(sc); sk.push(null); } else sk.push(sc); if (b.isEmpty() || b.area() < 0.05) { del(b); bd.push(null); } else bd.push(b); }
+          const cut = w || Nl[i], b1 = cut ? b0.subtract(cut) : b0, b2 = cut ? b1.offset(-0.1, 'Miter') : null, b = cut ? b2.offset(0.1, 'Miter') : b1, sc = w ? CS.union([sc0, w]) : sc0; if (cut) { [b0, b1, b2].forEach(del); if (w) del(sc0); }
+          // flakes of skin (pieces under bSupMin mm² in a layer) support nothing and each cost filament changes: drop them
+          let sk1 = sc; if (P.bSupMin > 0 && !sc.isEmpty()) { const q = sc.decompose(); if (q.some((m) => m.area() < P.bSupMin)) { const big = q.filter((m) => m.area() >= P.bSupMin); sk1 = CS.union([CS.square([0, 0]), ...big]); } q.forEach(del); }
+          if (sk1.isEmpty()) { del(sk1); sk.push(null); } else sk.push(sk1); if (sk1 !== sc) del(sc); if (b.isEmpty() || b.area() < 0.05) { del(b); bd.push(null); } else bd.push(b); }
         const S1 = stack(sk), B1 = stack(bd); skins.push(...S1); bodies.push(...B1);
         const top = Sl.reduce((m, c, i) => (c ? i : m), -1); info.push({ name: Z.name, h: (top + 1) * dz, n: Sl.filter(Boolean).length });
-        new Set([...sk, ...bd].filter((x) => x && !Sl.includes(x))).forEach(del); Sl.forEach(del); Wl.forEach(del);
+        new Set([...sk, ...bd].filter((x) => x && !Sl.includes(x))).forEach(del); Sl.forEach(del); Wl.forEach(del); Nl.forEach(del);
       });
       // merge the layer slabs in batches (one union of ~1000 slabs runs out of memory)
       const merge = (L) => { if (!L.length) return null; let cur = L;
         while (cur.length > 1) { const nx = []; for (let i = 0; i < cur.length; i += 24) { const g = cur.slice(i, i + 24); nx.push(g.length === 1 ? g[0] : MF.union(g)); if (cur !== L) g.forEach((o) => { if (g.length > 1) try { o.delete(); } catch (e) {} }); } cur = nx; }
         return k(cur[0]); };
      
-      const skin = merge(skins), body = merge(bodies);
+      let skin = merge(skins), body = merge(bodies);
+      // the foot, the lap, the edge tabs and the seat pins (25 Dec 2026)
+      if (P.bSupFoot > 0) {
+        const fT = P.bSupFoot, xy = P.bSupXY + 0.08, bl = (h) => k(base.slice(J - h)), low = k(k(CS.union([bl(0.02), bl(fT + 0.05), bl(fT + 0.2)])).offset(xy, 'Round', 2, 32));
+        const armT = J - (zb0 - (P.armSink || 0)) - gT * dz; // print height of the arm support's top
+        // foot: ABS-GF, from the seat's support out to just short of the groove's outer wall
+        const foot = k(k(circ(KR.g1 - xy).subtract(circ(rS0 + 0.5))).subtract(low)), footS = ext(foot, J - fT, J);
+        body = k(k(body.subtract(ext(circ(KR.g1 - xy), J - fT, J + 1)).add(k(body.intersect(ext(circ(KR.g1 - xy), J - fT, J))))).add(footS));
+        // lap: the arm's support runs on over the foot, to 2 mm from the seat's support
+        const w2 = P.armW / 2 + P.clr - xy, lap = k(k(k(CS.square([KR.g1 + 6 - rS1 - 2, 2 * w2])).translate(rS1 + 2, -w2)).subtract(low));
+        skin = k(skin.add(ext(lap, J - armT, J)).subtract(footS));
+        const tabs = [], th = fT;
+        if (P.bSupTabs > 0) {
+          const x0 = KR.g1 + 6, x1 = P.R + P.armLen - 10, m = Math.max(2, Math.round((x1 - x0) / P.bSupTabs) + 1);
+          for (let i = 0; i < m; i++) [-1, 1].forEach((q) => tabs.push(box(3, 1.6, th, x0 + (x1 - x0) * i / (m - 1), q * (w2 + 0.2), J - th)));
+          [-5, 5].forEach((y) => tabs.push(box(1.6, 3, th, P.R + P.armLen + P.clr - xy + 0.2, y, J - th)));
+        }
+        const zT = zL0; let np = 0; // the seat's tip (r rimIn), where the inner wall starts
+        for (let i = 0; i < (P.bSupPins || 0); i++) { const a = (i + 0.5) * 360 / P.bSupPins; tabs.push(k(box(0.9, 2.2, 0.5, KR.rW + 0.35, 0, zT - 0.1)).rotate(0, 0, a)); np++; }
+        if (tabs.length) skin = k(skin.add(k(U(tabs).subtract(base))));
+        out.num.bSupHold = { foot: fT, armT, tabs: tabs.length - np, pins: np };
+      }
       out.bSup = { skin, body, zones: info, gap: { top: gT * dz, bot: gB * dz, xy: P.bSupXY, skin: nS * dz, dz } };
      
       { out.bSup.clash = 0; /* checked offline: intersecting these meshes with the base runs the engine out of memory; they are cut from the base's own slices, offset, so they cannot overlap it */ out.bSup.minGap = null; /* minGap on these meshes runs the engine out of memory: the gaps are set by construction (see gap) */ out.bSup.vol = { skin: skin ? skin.volume() : 0, body: body ? body.volume() : 0 };
         const z = info.map((q) => `${q.name} (up to ${q.h.toFixed(1)} mm)`).join(', ');
         if (out.bSup.clash > 0.01) out.checks.push(`The base's modelled supports overlap the base (${out.bSup.clash.toFixed(2)} mm³).`);
-        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides, is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF. Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
+        else out.ok.push(`Base supports, modelled (no slicer supports), under ${z}. ${(gT * dz).toFixed(2)} mm under each ceiling, ${P.bSupXY} mm beside the base, ${(gB * dz).toFixed(2)} mm above whatever they stand on; the top ${(nS * dz).toFixed(1)} mm of each column${P.bSupSide > 0 ? `, and a ${P.bSupSide} mm sleeve wherever it comes near the base's sides,` : ''} is a solid skin in Support for ABS; the rest is a sparse body in ABS-GF (the arm's is Support for ABS from the bed up).${out.num.bSupHold ? ` Held down by a ${P.bSupFoot} mm foot in the oil groove, ${out.num.bSupHold.tabs} tabs round the arm and ${out.num.bSupHold.pins} pins at the carrier seat: break them off after printing.` : ''} Skin ${(out.bSup.vol.skin / 1000).toFixed(1)} cm³, body ${(out.bSup.vol.body / 1000).toFixed(1)} cm³.`); }
     }
     // ---------- centre ring: holds the board on a ledge; the diffuser twists in above it and clamps the board ----------
     let ringP;
