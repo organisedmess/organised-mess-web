@@ -27,6 +27,7 @@
 //  · spam: Turnstile (secret TURNSTILE_SECRET; site key in index.html), plus a honeypot field,
 //    a minimum fill time and a per-IP rate limit.
 import { internal as internalGate, escHtml } from './auth.js';
+import { storeHost, isStorePath, toStore } from './store.js';
 
 const MAX = { name: 120, email: 200, org: 120, message: 4000 };
 
@@ -35,12 +36,17 @@ const INTERNAL_HOME = INTERNAL + '/';      // assets serve /internal/index.html 
 // The internal area lives on its own host. There its pages are served from the root
 // (internal.organisedmess.studio/tools/ is site/internal/tools/); on the main site, /internal/* redirects to it.
 const INTERNAL_HOST = 'internal.organisedmess.studio';
+// The store (store.js), behind a password. Its pages live in site/objectsby/ and are served from the root of this host;
+// asked for on any other host, they redirect here.
+const STORE_HOST = 'objectsby.organisedmess.studio';
 const MAIN_HOSTS = ['organisedmess.studio', 'www.organisedmess.studio'];
 
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (url.hostname === INTERNAL_HOST) return internalHost(request, env, url);
+		if (url.hostname === STORE_HOST) return storeHost(request, env, url);
+		if (isStorePath(url.pathname)) return toStore();
 		let res;
 		if (MAIN_HOSTS.includes(url.hostname) && (url.pathname === INTERNAL || url.pathname.startsWith(INTERNAL + '/'))) {
 			res = Response.redirect('https://' + INTERNAL_HOST + (url.pathname.slice(INTERNAL.length) || '/') + url.search, 301);
