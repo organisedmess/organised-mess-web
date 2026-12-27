@@ -45,7 +45,7 @@ export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (url.hostname === INTERNAL_HOST) return internalHost(request, env, url);
-		if (url.hostname === STORE_HOST) return storeHost(request, env, url, internalPage);
+		if (url.hostname === STORE_HOST) return storeHost(request, env, url);
 		if (isStorePath(url.pathname)) return toStore();
 		let res;
 		if (MAIN_HOSTS.includes(url.hostname) && (url.pathname === INTERNAL || url.pathname.startsWith(INTERNAL + '/'))) {
