@@ -11,7 +11,8 @@
 	"routes": [
 		{ "pattern": "organisedmess.studio", "custom_domain": true },
 		{ "pattern": "www.organisedmess.studio", "custom_domain": true },
-		{ "pattern": "internal.organisedmess.studio", "custom_domain": true }
+		{ "pattern": "internal.organisedmess.studio", "custom_domain": true },
+		{ "pattern": "objectsby.organisedmess.studio", "custom_domain": true }
 	],
 	"assets": {
 		"directory": "./site",

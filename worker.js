@@ -35,15 +35,21 @@ const INTERNAL_HOME = INTERNAL + '/';      // assets serve /internal/index.html 
 // The internal area lives on its own host. There its pages are served from the root
 // (internal.organisedmess.studio/tools/ is site/internal/tools/); on the main site, /internal/* redirects to it.
 const INTERNAL_HOST = 'internal.organisedmess.studio';
+// The store. Its pages live in site/objectsby/ and are served from the root of their own host.
+const STORE = '/objectsby';
+const STORE_HOST = 'objectsby.organisedmess.studio';
 const MAIN_HOSTS = ['organisedmess.studio', 'www.organisedmess.studio'];
 
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
 		if (url.hostname === INTERNAL_HOST) return internalHost(request, env, url);
+		if (url.hostname === STORE_HOST) return storeHost(request, env, url);
 		let res;
 		if (MAIN_HOSTS.includes(url.hostname) && (url.pathname === INTERNAL || url.pathname.startsWith(INTERNAL + '/'))) {
 			res = Response.redirect('https://' + INTERNAL_HOST + (url.pathname.slice(INTERNAL.length) || '/') + url.search, 301);
+		} else if (MAIN_HOSTS.includes(url.hostname) && (url.pathname === STORE || url.pathname.startsWith(STORE + '/'))) {
+			res = Response.redirect('https://' + STORE_HOST + (url.pathname.slice(STORE.length) || '/') + url.search, 301);
 		} else if (url.pathname === INTERNAL || url.pathname.startsWith(INTERNAL + '/')) {
 			res = await internal(request, env, url);
 		} else if (url.pathname === '/tools' || url.pathname.startsWith('/tools/')) {
@@ -150,6 +156,23 @@ async function allow(ip) {
 
 function json(body, status) {
 	return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/* ---- objectsby.organisedmess.studio: the store on its own host ------------- */
+// / is site/objectsby/index.html; the shared static files are served as they are. Nothing else on this host reaches
+// the main site or the internal area: any other path is looked up under site/objectsby/ and 404s if it isn't there.
+async function storeHost(request, env, url) {
+	const p = url.pathname;
+	if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });   // until the store opens
+	if (/^\/(css|js|fonts|assets)\//.test(p) || /^\/(favicon\.ico|apple-touch-icon\.png)$/.test(p)) return env.ASSETS.fetch(request);
+	const to = new URL(url);
+	to.pathname = STORE + p;
+	const res = await env.ASSETS.fetch(new Request(to.toString(), request));
+	const loc = res.headers.get('Location');
+	if (!loc) return res;
+	const out = new Response(res.body, res), l = new URL(loc, to);
+	if (l.pathname.startsWith(STORE + '/')) out.headers.set('Location', l.pathname.slice(STORE.length) + l.search);
+	return out;
 }
 
 /* ---- internal.organisedmess.studio: the internal area on its own host ------ */
